@@ -24,7 +24,9 @@ final class CharacterInspectorSettingsModel
 
     private(set) var sections: [Section] = []
     private(set) var status: String? = "Connect a character asset."
-    @ObservationIgnored private var settings = CharacterInspectorSettings(targets: [])
+    private(set) var hasNervesGroup = false
+    var groupNerves: Bool { settings.groupNerves }
+    private var settings = CharacterInspectorSettings(targets: [])
     @ObservationIgnored private var source: CharacterModelSource?
     @ObservationIgnored private var catalog: [Target]?
     @ObservationIgnored private var loadTask: Task<Void, Never>?
@@ -77,7 +79,14 @@ final class CharacterInspectorSettingsModel
     {
         var targets = settings.targets.filter { $0.id != target.id }
         if exposed { targets.append(target) }
-        settings = CharacterInspectorSettings(targets: targets)
+        settings = CharacterInspectorSettings(targets: targets, groupNerves: settings.groupNerves)
+        rebuildRows()
+        updateSettings(settings)
+    }
+
+    func setGroupNerves(_ grouped: Bool)
+    {
+        settings = CharacterInspectorSettings(targets: settings.targets, groupNerves: grouped)
         rebuildRows()
         updateSettings(settings)
     }
@@ -87,14 +96,25 @@ final class CharacterInspectorSettingsModel
         let exposedIDs = Set(settings.targets.map(\.id))
         let available = catalog ?? []
         let availableIDs = Set(available.map(\.id))
-        let targets = available + settings.targets.filter { !availableIDs.contains($0.id) }
+        let groupPaths = available.filter { $0.kind == .groupVisibility }.map(\.path)
+        hasNervesGroup = !groupPaths.isEmpty
+        let targets = available.filter { target in
+            // Keep configured ports accessible when switching between group and child controls.
+            if exposedIDs.contains(target.id) { return true }
+            if target.kind == .groupVisibility { return settings.groupNerves }
+            if settings.groupNerves, target.kind == .meshVisibility
+            {
+                return !groupPaths.contains { target.path.hasPrefix($0 + "/") }
+            }
+            return true
+        } + settings.targets.filter { !availableIDs.contains($0.id) }
         let groups: [(Target.Kind, String)] = [
             (.meshVisibility, "Mesh Visibility Inlets"),
             (.materialVisibility, "Material Visibility Inlets"),
             (.material, "Material Replacement Inlets"),
         ]
         sections = groups.compactMap { kind, title in
-            let rows = targets.filter { $0.kind == kind }.map { target in
+            let rows = targets.filter { $0.kind == kind || (kind == .meshVisibility && $0.kind == .groupVisibility) }.map { target in
                 Row(target: target, isExposed: exposedIDs.contains(target.id), isMissing: catalog != nil && !availableIDs.contains(target.id))
             }
             return rows.isEmpty ? nil : Section(id: kind, title: title, rows: rows)
@@ -114,6 +134,10 @@ struct CharacterInspectorSettingsView: View
             ForEach(model.sections) { section in
                 Section(section.title)
                 {
+                    if section.id == .meshVisibility, model.hasNervesGroup
+                    {
+                        Toggle("Group Nerves", isOn: Binding(get: { model.groupNerves }, set: model.setGroupNerves))
+                    }
                     ForEach(section.rows) { row in
                         Toggle(isOn: Binding(get: { row.isExposed }, set: { model.setExposed($0, target: row.target) }))
                         {

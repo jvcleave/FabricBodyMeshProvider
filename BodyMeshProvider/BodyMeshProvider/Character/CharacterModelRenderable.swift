@@ -11,6 +11,7 @@ final class CharacterModelRenderable
     private struct Surface
     {
         let sourcePath: String
+        let visibilityGroupPath: String?
         let materialPath: String
         let skinning: CharacterModelSkinning
         let topology: CharacterModelGeometry.Topology
@@ -55,6 +56,7 @@ final class CharacterModelRenderable
         surfaces = try model.surfaces.map { surface in
             try Surface(
                 sourcePath: surface.sourcePath,
+                visibilityGroupPath: surface.visibilityGroupPath,
                 materialPath: surface.material.path,
                 skinning: CharacterModelSkinning(device: context.device, skin: surface.skin),
                 topology: CharacterModelGeometry.Topology(mesh: surface.geometry),
@@ -108,7 +110,8 @@ final class CharacterModelRenderable
 
     private func appearance(for surface: Surface) -> (visible: Bool, material: Material)
     {
-        let visible = overrides.meshVisibility[surface.sourcePath] != false
+        let groupVisibility = surface.visibilityGroupPath.flatMap { overrides.groupVisibility[$0] }
+        let visible = groupVisibility != false && overrides.meshVisibility[surface.sourcePath] != false
             && overrides.materialVisibility[surface.materialPath] != false
         return (visible, overrides.materials[surface.materialPath] ?? surface.material)
     }

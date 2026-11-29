@@ -188,6 +188,14 @@ In the inspector's Settings, select targets by name and USD path.
   material node to replace the imported material on those surfaces. Disconnect
   it to restore the authored material.
 
+For characters with an authored **Nerves** group, **Group Nerves** is on by
+default in **Mesh Visibility Inlets**. Select **Nerves Visible** to expose one
+Boolean for the whole nervous system. Turn **Group Nerves** off to select
+individual meshes such as the brain or cord. Previously exposed inlets keep
+their wires and values. Turning **Nerves Visible** back on restores each
+child’s individual mesh and material visibility. The scene saves the grouping
+preference for each inspector.
+
 Toggle a visibility inlet on the node or wire it to a Boolean source. To give
 it a short label such as **Gun Visible**, right-click the inlet and choose
 **Publish**, then right-click it again and choose **Rename…**. Save the scene
@@ -209,7 +217,8 @@ can have its own overrides when both refer to the same USDZ.
 | --- | --- | --- | --- | --- |
 | `Character` | Input | `Virtual` | Connect a Character output | Accepts a USDZ file reference from an asset or the result of another inspector. |
 | `<Mesh> Visible` | Input | `Bool` | `true` (expose in Settings) | Controls every surface on the selected mesh. |
-| `<Material> Material Visible` | Input | `Bool` | `true` (expose in Settings) | Controls every surface bound to the selected USD material. A surface draws when both its mesh and material visibility allow it. |
+| `Nerves Visible` | Input | `Bool` | `true` (expose in Settings) | Controls the meshes under the selected USD Nerves group. |
+| `<Material> Material Visible` | Input | `Bool` | `true` (expose in Settings) | Controls every surface bound to the selected USD material. A surface draws when its group, mesh and material are all visible. |
 | `<Material> Material` | Input | `Material` | Expose in Settings, then wire a Fabric material | Replaces the material on every surface bound to the selected USD material. An empty inlet uses the incoming character's material choice. |
 | `Character` | Output | `Virtual` | — | Sends the USDZ reference and its overrides to Body Mesh View or another inspector. |
 

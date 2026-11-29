@@ -7,6 +7,7 @@ public struct CharacterInspectorSettings: NodeSettings
         public enum Kind: String, Codable, Sendable
         {
             case meshVisibility
+            case groupVisibility
             case materialVisibility
             case material
         }
@@ -28,7 +29,7 @@ public struct CharacterInspectorSettings: NodeSettings
         {
             switch kind
             {
-                case .meshVisibility: return "\(label) Visible"
+                case .meshVisibility, .groupVisibility: return "\(label) Visible"
                 case .materialVisibility: return "\(label) Material Visible"
                 case .material: return "\(label) Material"
             }
@@ -36,9 +37,11 @@ public struct CharacterInspectorSettings: NodeSettings
     }
 
     public let targets: [Target]
+    public let groupNerves: Bool
 
-    public init(targets: [Target])
+    public init(targets: [Target], groupNerves: Bool = true)
     {
+        self.groupNerves = groupNerves
         var seen = Set<String>()
         self.targets = targets.filter { seen.insert($0.id).inserted }
     }
@@ -46,11 +49,15 @@ public struct CharacterInspectorSettings: NodeSettings
     private enum CodingKeys: String, CodingKey
     {
         case targets = "characterInspectorTargets"
+        case groupNerves = "characterInspectorGroupNerves"
     }
 
     public init(from decoder: Decoder) throws
     {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        self.init(targets: try container.decodeIfPresent([Target].self, forKey: .targets) ?? [])
+        self.init(
+            targets: try container.decodeIfPresent([Target].self, forKey: .targets) ?? [],
+            groupNerves: try container.decodeIfPresent(Bool.self, forKey: .groupNerves) ?? true
+        )
     }
 }

@@ -86,7 +86,7 @@ public final class CharacterInspectorNode: Node
             let port: Fabric.Port
             switch target.kind
             {
-                case .meshVisibility, .materialVisibility:
+                case .meshVisibility, .groupVisibility, .materialVisibility:
                     port = ParameterPort(parameter: BoolParameter(target.portName, true, .button, target.path))
                 case .material:
                     port = NodePort<Satin.Material>(name: target.portName, kind: .Inlet, description: target.path)
@@ -171,6 +171,8 @@ public final class CharacterInspectorNode: Node
                 {
                     case .meshVisibility:
                         if let visible = (control.port as? NodePort<Bool>)?.value { reference.overrides.meshVisibility[path] = visible }
+                    case .groupVisibility:
+                        if let visible = (control.port as? NodePort<Bool>)?.value { reference.overrides.groupVisibility[path] = visible }
                     case .materialVisibility:
                         if let visible = (control.port as? NodePort<Bool>)?.value { reference.overrides.materialVisibility[path] = visible }
                     case .material:

@@ -13,6 +13,7 @@ struct CharacterModelImport: Sendable
     struct Surface: Sendable
     {
         let sourcePath: String
+        let visibilityGroupPath: String?
         let geometry: USDZMesh
         let skin: USDZMeshSkin
         let material: USDZMaterial
@@ -67,15 +68,25 @@ struct CharacterModelImport: Sendable
         var surfaces: [Surface] = []
         var inspectorTargets: [CharacterInspectorSettings.Target] = []
         var listedMaterials = Set<String>()
+        var listedGroups = Set<String>()
         for node in model.nodes where node.parts.isEmpty == false
         {
+            var visibilityGroupPath: String?
             var ancestor: USDZNode? = node
             while let current = ancestor, current.isEnabled
             {
+                if current.parts.isEmpty, current.sourcePath.hasSuffix("/Nerves")
+                {
+                    visibilityGroupPath = current.sourcePath
+                }
                 ancestor = current.parentID.flatMap { nodesByID[$0] }
             }
             guard ancestor == nil else { continue }
 
+            if let visibilityGroupPath, listedGroups.insert(visibilityGroupPath).inserted
+            {
+                inspectorTargets.append(.init(kind: .groupVisibility, path: visibilityGroupPath, label: "Nerves"))
+            }
             let meshLabel = node.name == "body" ? "Body" : node.name
             inspectorTargets.append(.init(kind: .meshVisibility, path: node.sourcePath, label: meshLabel))
             for part in node.parts
@@ -98,6 +109,7 @@ struct CharacterModelImport: Sendable
                 }
                 surfaces.append(Surface(
                     sourcePath: node.sourcePath,
+                    visibilityGroupPath: visibilityGroupPath,
                     geometry: part.geometry,
                     skin: skin,
                     material: material,

@@ -4,6 +4,7 @@ import Satin
 
 struct CharacterOverrides: Equatable
 {
+    var groupVisibility: [String: Bool] = [:]
     var meshVisibility: [String: Bool] = [:]
     var materialVisibility: [String: Bool] = [:]
     var materials: [String: Material] = [:]
@@ -16,6 +17,7 @@ struct CharacterReference
     private enum Key
     {
         static let file = "bodyMeshCharacterFile"
+        static let groupVisibility = "groupVisibility"
         static let meshVisibility = "meshVisibility"
         static let materialVisibility = "materialVisibility"
         static let materials = "materials"
@@ -34,12 +36,18 @@ struct CharacterReference
                 self.file = file
             case .Dictionary(let fields):
                 guard case .String(let file) = fields[Key.file], !file.isEmpty,
+                      let groupVisibility = [String: Bool].fromPortValue(fields[Key.groupVisibility] ?? .Dictionary([:])),
                       let meshVisibility = [String: Bool].fromPortValue(fields[Key.meshVisibility] ?? .Dictionary([:])),
                       let materialVisibility = [String: Bool].fromPortValue(fields[Key.materialVisibility] ?? .Dictionary([:])),
                       let materials = [String: Material].fromPortValue(fields[Key.materials] ?? .Dictionary([:]))
                 else { throw CharacterModelError.resources("The Character input has invalid overrides.") }
                 self.file = file
-                overrides = CharacterOverrides(meshVisibility: meshVisibility, materialVisibility: materialVisibility, materials: materials)
+                overrides = CharacterOverrides(
+                    groupVisibility: groupVisibility,
+                    meshVisibility: meshVisibility,
+                    materialVisibility: materialVisibility,
+                    materials: materials
+                )
             default:
                 throw CharacterModelError.resources("Connect a Character output or supply a mapped Creator USDZ file reference.")
         }
@@ -57,6 +65,7 @@ struct CharacterReference
         if overrides == CharacterOverrides() { return .String(file) }
         return .Dictionary([
             Key.file: .String(file),
+            Key.groupVisibility: overrides.groupVisibility.toPortValue(),
             Key.meshVisibility: overrides.meshVisibility.toPortValue(),
             Key.materialVisibility: overrides.materialVisibility.toPortValue(),
             Key.materials: overrides.materials.toPortValue(),
