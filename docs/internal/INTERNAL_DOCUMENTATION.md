@@ -11,6 +11,8 @@ reference. Follow [AGENTS.md](../../AGENTS.md) for engineering guidance.
   Creator model selection, live CoMotion retargeting, and the 2.0 renderable.
 - The [Character Inspector update plan](todos/CHARACTER_INSPECTOR_UPDATE_PLAN.md)
   covers graph-driven visibility and material overrides for mapped USDZ characters.
+- The [Creator USDZ support plan](todos/CREATOR_USDZ_SUPPORT_PLAN.md) covers
+  baked scene playback, Source Camera, material targets, and 48-person archives.
 
 ## Verification
 
