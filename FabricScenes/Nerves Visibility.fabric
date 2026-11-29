@@ -575,7 +575,7 @@
                 "kind" : "Outlet",
                 "published" : false,
                 "portDescription" : "Detections and pose parameters for the selected frame",
-                "name" : "CoMotion Frame"
+                "name" : "Mocap Frame"
               }
             }
           },
@@ -675,7 +675,7 @@
                 "kind" : "Inlet",
                 "published" : false,
                 "portDescription" : "Detections and pose parameters from Mocap Data",
-                "name" : "CoMotion Frame"
+                "name" : "Mocap Frame"
               }
             }
           },
