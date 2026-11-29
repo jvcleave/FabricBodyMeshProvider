@@ -377,6 +377,18 @@ registry starts.
 
 ## Use in Fabric
 
+### Nerves Visibility sample
+
+Open [Nerves Visibility.fabric](FabricScenes/Nerves%20Visibility.fabric) and play
+the graph. In **Published**, turn **Nerves Visible** off to see just the posed
+skeleton. Turn the nerves back on and **Skeleton Visible** off to see the nervous
+system on its own. Both controls start on. The inspector hides the outer body,
+clothing and accessories so the anatomy is visible.
+
+The scene uses a local copy of the Creator export `Estella2.usdz` beside the
+graph and the bundled `Character Switching/motiondata.bin` recording. On a fresh
+checkout, place your copy of `Estella2.usdz` in `FabricScenes/`.
+
 ### Character Inspector sample
 
 Open [Character Inspector.fabric](FabricScenes/Character%20Inspector.fabric)

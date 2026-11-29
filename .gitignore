@@ -5,3 +5,4 @@ xcuserdata/
 .build/
 SampleData/*
 !SampleData/README.md
+/FabricScenes/Estella2.usdz
