@@ -86,6 +86,8 @@ accepts a `frames.bin` file, a Creator `.messcapture`, or a folder containing th
 archive. Use **Time**, **Loop**, and **Playback Rate** for local archive playback.
 The character shows its reference pose when both motion sources are unset.
 Each selected detection draws with its own pose and camera translation.
+Character USDZ source files can be up to 512 MiB. Decoded geometry and textures
+are subject to the importer’s separate limits.
 
 | Motion archive | Body Mesh Character | Body Mesh Provider geometry |
 | --- | --- | --- |

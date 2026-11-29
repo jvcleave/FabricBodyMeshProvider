@@ -21,7 +21,11 @@ struct CharacterModelImport: Sendable
 
     static func load(_ url: URL) async throws -> CharacterModelImport
     {
-        let model = try await USDZImporter(fileAccess: CharacterModelFiles()).importFile(
+        let importer = USDZImporter(
+            fileAccess: CharacterModelFiles(),
+            limits: USDZImportLimits(maximumSourceBytes: 512 * 1024 * 1024)
+        )
+        let model = try await importer.importFile(
             url,
             includeMappedSkeletons: true
         )
