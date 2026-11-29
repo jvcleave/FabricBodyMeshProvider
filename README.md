@@ -7,19 +7,17 @@ mapped USDZ characters with CoMotion. It also reads body-mesh assets generated b
 [CMResearchKit](https://github.com/jvcleave/FabricBodyMeshProvider/releases/download/1.0/CMResearchKit-Example-1.0-arm64.dmg)
 and exposes them as time-varying Satin geometry.
 
-The plug-in provides **Body Mesh Character Asset** for mapped USDZ references,
-**Character Inspector** for optional visibility and material controls,
-**Mocap Data** for shared archive playback, and **Characters View** for posing
-and placement with **Mocap Scene Camera**. **Rigged Character** also
-supports a self-contained character, and **Body Mesh Provider** supplies
-geometry for Fabric meshes.
+**Performer** draws a rigged character and supplies its model to **Performer Stage**.
+Use **Mocap Data** to drive either node. **Character Inspector** controls mesh
+visibility and materials on a stage input, and **Performer Stage Camera** follows
+the stage. **Body Mesh Provider** supplies geometry for Fabric meshes.
 
 ## Asset paths
 
 Leave **Store Absolute Path** off in a model, motion archive, or asset folder
 picker to save a relative path for assets inside the scene directory. Assets
 elsewhere use absolute URLs. Turn the option on to keep the selected location
-fixed when you move the scene. **Rigged Character** has a separate option
+fixed when you move the scene. **Performer** has a separate option
 for its model and motion archive.
 
 ## Body Mesh Provider
@@ -65,7 +63,7 @@ Camera when source-matched framing is desired.
 | `Loop` | Input | `Bool` | `true` | Wraps playback to the beginning when it reaches the end of the asset. When disabled, playback holds the first or last frame. |
 | `Playback Rate` | Input | `Float` | `1` | Multiplies graph-time playback speed when `Time` is unconnected. Use values below `1` for slower playback, values above `1` for faster playback, or a negative value to play in reverse. |
 | `Confidence` | Input | `Float` | `0.2` (range `0.05...1`) | Minimum confidence required for a detected body to be included. |
-| `Maximum Bodies` | Input | `Int` | `1` (range `1...8`) | Maximum number of highest-confidence bodies merged into the geometry. |
+| `Maximum Bodies` | Input | `Int` | `1` (range `1...48`) | Maximum number of highest-confidence bodies merged into the geometry. |
 | `Primitive` | Input | `String` | `Triangle` | Selects `Point`, `Line`, `Line Strip`, `Triangle`, or `Triangle Strip`. |
 | `Geometry` | Output | `Geometry` | — | Selected bodies merged into one indexed Satin geometry. Connect this to Fabric's Mesh node. |
 | `Detected Bodies` | Output | `Int` | — | Number of bodies stored in the current frame before confidence filtering. |
@@ -77,25 +75,33 @@ Camera when source-matched framing is desired.
 | `Frame Available` | Output | `Bool` | — | `true` when at least one body passes filtering for the current frame. |
 | `Source Size` | Output | `Vector 2` | — | Encoded source width and height. Connect this to `Body Mesh Intrinsic Camera` for source-matched framing. |
 
-## Rigged Character
+## Performer
 
-Add **Rigged Character** from Fabric's Loader group. It opens with Creator's
+Add **Performer** from Fabric's Loader group. It opens with Creator's
 neutral rigged USDZ. **Choose Character Model** selects a mapped Creator USDZ
 and **Use Default Human** restores the bundled model. **Choose Motion Archive**
 accepts a `frames.bin` file, a Creator `.messcapture`, or a folder containing the
 archive. Use **Time**, **Loop**, and **Playback Rate** for local archive playback.
 The character shows its reference pose when both motion sources are unset.
 Each selected detection draws with its own pose and camera translation.
+
+To use the model on a stage, connect **Character** to **Character A** or
+**Character B** on **Performer Stage**. Turn off the Performer's **Visible**
+input to draw it only on the stage. Its model reference stays live. Existing
+scenes that used a separate character source open with this input off.
+
 Character USDZ source files can be up to 512 MiB. The character importer accepts
 up to 250,000 vertices per mesh and 1,500,000 triangle indices per mesh part.
 
-| Motion archive | Rigged Character | Body Mesh Provider geometry |
+| Motion archive | Performer | Body Mesh Provider geometry |
 | --- | --- | --- |
 | Compact v3 from Creator or MESS | Default Human or a selected mapped USDZ | Posed Default Human |
 | Full CoMotion v2 | Default Human or a selected mapped USDZ with the recorded rigid poses | Reconstructed shape and pose from the recording |
 
-CMData from CMCaptureKit validates and indexes compact v3 archives. The plug-in
-reads full v2 records locally to retain recorded shape and projective transforms.
+CMData from CMCaptureKit validates compact v3 archives with capacity for eight
+or 48 people per frame. Set **Maximum Bodies** on the node that draws the
+group. Full v2 archives hold up to eight people and use the local reader
+to retain recorded shape and projective transforms.
 Default Human uses the MakeHuman Community's MPFB base mesh and GameEngine rig
 assets. [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/)
 
@@ -112,16 +118,17 @@ toolchain with Swift 6.2 or newer, and read access to two private dependencies.
 Xcode embeds the OpenUSD and TBB frameworks and the USD schema resources in
 the plug-in. [USDZ update plan](docs/internal/todos/USDZ_CHARACTER_MODEL_UPDATE_PLAN.md)
 
-### Rigged Character port reference
+### Performer port reference
 
 | Port | Direction | Fabric type | Default or requirement | Description |
 | --- | --- | --- | --- | --- |
+| `Character` | Output | `String` | Bundled Default Human or selected USDZ | Supplies the model reference to Character Inspector or Performer Stage. |
 | `Mocap Frame` | Input | `Dictionary of Array of Float` | Optional | Receives a shared frame from Mocap Data and uses it as the motion source. |
 | `Time` | Input | `Float` | Graph time when unconnected | Selects a local archive frame by time in seconds. |
 | `Loop` | Input | `Bool` | `true` | Wraps local archive playback. Turn it off to hold the endpoint poses. |
 | `Playback Rate` | Input | `Float` | `1` | Multiplies graph-time playback for the local archive when `Time` is unconnected. |
 | `Confidence` | Input | `Float` | `0.2` (range `0.05...1`) | Filters detections by confidence. |
-| `Maximum Bodies` | Input | `Int` | `1` (range `1...8`) | Limits the character instances to the highest-confidence detections. |
+| `Maximum Bodies` | Input | `Int` | `1` (range `1...48`) | Limits the character instances to the highest-confidence detections. |
 | `Visible` | Input | `Bool` | `true` | Shows or hides the character and all its instances. |
 | `Render Order` | Input | `Int` | `0` | Inherited Fabric input, reserved on this node. |
 | `Position` | Input | `Vector 3` | `(0, 0, 0)` | Places the character in world units. |
@@ -142,9 +149,9 @@ Add **Mocap Data** from Utility. Choose a v2 or v3 `.bin` file, a Creator
 `.messcapture`, or a prepared folder containing `frames.bin`. Use **Time**,
 **Loop**, and **Playback Rate** to control the archive.
 
-Connect **Mocap Frame** to the matching inlet on each **Rigged Character**.
+Connect **Mocap Frame** to the matching inlet on each **Performer**.
 The shared frame drives playback when connected. Each character applies its own
-model, **Confidence**, and **Maximum Bodies**. **Characters View** accepts the
+model, **Confidence**, and **Maximum Bodies**. **Performer Stage** accepts the
 same frame output and applies it to the selected USDZ. Connect **Source Size**
 to either body mesh camera for source-framed rendering.
 
@@ -158,23 +165,11 @@ to either body mesh camera for source-framed rendering.
 | `Mocap Frame` | Output | `Dictionary of Array of Float` | — | Contains the selected frame's detections, pose parameters, and motion metadata. |
 | `Source Size` | Output | `Vector 2` | — | Encoded source width and height for camera framing. |
 
-## Body Mesh Character Asset
-
-Choose a mapped Creator `.usdz` in Settings. The **Character** outlet sends its
-file reference as a Fabric string. The source node can drive more than one
-**Characters View**.
-
-### Body Mesh Character Asset port reference
-
-| Port | Direction | Fabric type | Default or requirement | Description |
-| --- | --- | --- | --- | --- |
-| `Character` | Output | `String` | Choose a USDZ in Settings | Sends the file reference to Characters View or Character Inspector. |
-
 ## Character Inspector
 
-With the graph running, open a character asset's Settings and choose **Add
+With the graph running, open the Performer's Settings and choose **Add
 Character Inspector**. The action connects the asset to an inspector and
-inserts it into a single direct **Characters View** connection. For a shared
+inserts it into a single direct **Performer Stage** connection. For a shared
 asset, wire the inspector's **Character** output to the view input you want
 to control. You can also add **Character Inspector** from Utility and connect
 it manually.
@@ -202,7 +197,7 @@ it a short label such as **Gun Visible**, right-click the inlet and choose
 to keep the name.
 
 ```text
-Body Mesh Character Asset ──► Character Inspector ──► Characters View / Character B
+Performer ──► Character Inspector ──► Performer Stage / Character B
                                Gun Visible   ◄── Boolean control
                                Body Material ◄── Physical Material
 ```
@@ -220,25 +215,25 @@ can have its own overrides when both refer to the same USDZ.
 | `Nerves Visible` | Input | `Bool` | `true` (expose in Settings) | Controls the meshes under the selected USD Nerves group. |
 | `<Material> Material Visible` | Input | `Bool` | `true` (expose in Settings) | Controls every surface bound to the selected USD material. A surface draws when its group, mesh and material are all visible. |
 | `<Material> Material` | Input | `Material` | Expose in Settings, then wire a Fabric material | Replaces the material on every surface bound to the selected USD material. An empty inlet uses the incoming character's material choice. |
-| `Character` | Output | `Virtual` | — | Sends the USDZ reference and its overrides to Characters View or another inspector. |
+| `Character` | Output | `Virtual` | — | Sends the USDZ reference and its overrides to Performer Stage or another inspector. |
 
-## Characters View
+## Performer Stage
 
-Connect the **Character** output from a **Body Mesh Character Asset** or a
+Connect the **Character** output from a **Performer** or a
 **Character Inspector** to **Character A** and optionally to **Character B**.
 Connect **Mocap Frame** from **Mocap Data**.
-The view prepares both connected models when their references change.
+The stage prepares both connected models when their references change.
 **Character Index** selects A at `0` and B at `1` while Mocap Data continues
-playing. The view applies its **Confidence** and **Maximum Bodies** filters to
+playing. The stage applies its **Confidence** and **Maximum Bodies** filters to
 the current frame. Use **Position**, **Orientation**, and **Scale** to place
-the view in the Fabric scene and add a scene light to illuminate it.
+the stage in the Fabric scene and add a scene light to illuminate it.
 
 Turn on **Draw Bounding Box** to render a wireframe around the active pose's
-visible meshes. The box follows the view and appears in preview and export.
+visible meshes. The box follows the stage and appears in preview and export.
 
 **Camera Distance** sets the pivot depth measured from the capture eye.
 
-### Characters View port reference
+### Performer Stage port reference
 
 | Port | Direction | Fabric type | Default or requirement | Description |
 | --- | --- | --- | --- | --- |
@@ -249,25 +244,25 @@ visible meshes. The box follows the view and appears in preview and export.
 | `Camera Distance` | Input | `Float` | `0` (nonnegative) | Sets the distance from the capture eye to the view pivot in scene units. |
 | `Draw Bounding Box` | Input | `Bool` | `false` | Draws the posed bounds of the visible character meshes. |
 | `Confidence` | Input | `Float` | `0.2` (range `0.05...1`) | Filters detections from the incoming frame by confidence. |
-| `Maximum Bodies` | Input | `Int` | `1` (range `1...8`) | Limits the character instances to the highest-confidence detections. |
+| `Maximum Bodies` | Input | `Int` | `1` (range `1...48`) | Limits the character instances to the highest-confidence detections. |
 | `Visible` | Input | `Bool` | `true` | Shows or hides the view in the scene. |
 | `Render Order` | Input | `Int` | `0` | Inherited Fabric input, reserved on this node. |
 | `Position` | Input | `Vector 3` | `(0, 0, 0)` | Places the view pivot in world units. |
 | `Scale` | Input | `Vector 3` | `(1, 1, 1)` | Scales the view along each axis. Each factor must be positive. |
 | `Orientation` | Input | `Vector 4` | `(0, 0, 0, 1)` | Orients the view using an `(x, y, z, w)` quaternion. |
-| `Camera Transform` | Output | `Transform` | — | World transform of the capture eye. Connect it to Mocap Scene Camera to follow the view. |
+| `Camera Transform` | Output | `Transform` | — | World transform of the capture eye. Connect it to Performer Stage Camera to follow the view. |
 
-## Mocap Scene Camera
+## Performer Stage Camera
 
-Connect **Camera Transform** from **Characters View** and **Source Size** from
+Connect **Camera Transform** from **Performer Stage** and **Source Size** from
 **Mocap Data**. The camera follows the view and retains the source framing.
 Other Fabric cameras can see the view in the scene.
 
-### Mocap Scene Camera port reference
+### Performer Stage Camera port reference
 
 | Port | Direction | Fabric type | Default or requirement | Description |
 | --- | --- | --- | --- | --- |
-| `Camera Transform` | Input | `Transform` | Optional | Sets the camera's world transform from Characters View. An empty inlet uses the camera's local pose. |
+| `Camera Transform` | Input | `Transform` | Optional | Sets the camera's world transform from Performer Stage. An empty inlet uses the camera's local pose. |
 | `Source Size` | Input | `Vector 2` | `(1920, 1080)` | Encoded source width and height used to calculate the field of view. |
 | `Orientation` | Input | `Vector 4` | `(0, 0, 0, 1)` | Local camera orientation as an `(x, y, z, w)` quaternion. |
 | `Scale` | Input | `Vector 3` | `(1, 1, 1)` | Local camera scale along each axis. |
@@ -403,9 +398,8 @@ Both branches use `human2.usdz` and the same CoMotion playback. Keep the
 ### Character Switching sample
 
 The scene alternates `human1.usdz` and `human2.usdz` over one CoMotion archive.
-Both character assets, **Mocap Data**, **Characters View**, and **Mocap Scene
-Camera** are visible on the root graph. Use **Frames per Character** to
-set the switch interval and **Characters View** to place the active character.
+Both Performers, **Mocap Data**, **Performer Stage**, and **Performer Stage Camera** are visible on the root graph. Use **Frames per Character** to
+set the switch interval and **Performer Stage** to place the active character.
 In the Published inspector, set **Camera View** to `0` to follow the view or
 `1` to use the fixed **Scene Camera Pose**. Both viewpoints use the
 capture lens and share the same running CoMotion stream. Use **Draw Bounding

@@ -1233,7 +1233,7 @@
                 "id" : "41E22C2C-CEC1-4F26-921A-272129E5BA47",
                 "kind" : "Inlet",
                 "name" : "Camera Transform",
-                "portDescription" : "Connect Camera Transform from Characters View",
+                "portDescription" : "Connect Camera Transform from Performer Stage",
                 "published" : false
               },
               "isParameterPort" : false,

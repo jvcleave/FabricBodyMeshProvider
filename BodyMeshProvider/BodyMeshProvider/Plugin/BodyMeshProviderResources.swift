@@ -45,8 +45,10 @@ enum BodyMeshProviderResources
         try meshReconstructorResult.get()
     }
 
+    static let defaultHumanURL = Bundle(for: BodyMeshProviderPlugin.self).url(forResource: "DefaultHuman", withExtension: "usdz")
+
     private static let defaultHumanImport = Task.detached(priority: .userInitiated) {
-        guard let url = Bundle(for: BodyMeshProviderPlugin.self).url(forResource: "DefaultHuman", withExtension: "usdz")
+        guard let url = defaultHumanURL
         else { throw CharacterModelError.resources("The default Human USDZ is missing.") }
         return try await CharacterModelImport.load(url)
     }

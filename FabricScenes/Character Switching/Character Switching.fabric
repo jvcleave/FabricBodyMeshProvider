@@ -1209,7 +1209,7 @@
                 "id" : "4E08B661-17A8-4491-AE7A-8752569BC8D1",
                 "kind" : "Inlet",
                 "name" : "Camera Transform",
-                "portDescription" : "Connect Camera Transform from Characters View",
+                "portDescription" : "Connect Camera Transform from Performer Stage",
                 "published" : false
               },
               "isParameterPort" : false,

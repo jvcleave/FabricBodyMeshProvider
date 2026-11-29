@@ -1,3 +1,4 @@
+import BodyMeshProviderCore
 import Fabric
 import Satin
 import simd
@@ -32,7 +33,7 @@ enum BodyMeshPlaybackPorts
                         "Maximum Bodies",
                         1,
                         1,
-                        8,
+                        CoMotionArchiveFormat.maximumRigPeoplePerFrame,
                         .inputfield,
                         "Maximum number of highest-confidence bodies to output"
                     )

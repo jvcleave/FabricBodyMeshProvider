@@ -8,7 +8,9 @@ public enum CoMotionArchiveFormat
     public static let meshSchemaVersion: UInt32 = 1
     public static let modelCompatibilityVersion: UInt32 = 2
     public static let smplCompatibilityVersion: UInt32 = 1
+    /// Full v2 archives always declare the original eight-person capacity.
     public static let maximumPeoplePerFrame = 8
+    public static let maximumRigPeoplePerFrame = CMData.CoMotionArchiveFormat.maximumPeoplePerFrame
     public static let maximumFrameCount = 10_000_000
     public static let maximumDimension = 16_384
     public static let maximumFrameRate: Float = 1_000

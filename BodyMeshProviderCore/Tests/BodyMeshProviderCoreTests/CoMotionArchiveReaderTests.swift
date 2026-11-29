@@ -37,22 +37,7 @@ final class CoMotionArchiveReaderTests: XCTestCase
 
     func testCompactRigRecordsKeepRootAndCameraTranslationsSeparate() throws
     {
-        var data = try makeArchiveData()
-        var person = Data()
-        appendFloat(0.75, to: &person)
-        for _ in 0 ..< 24
-        {
-            for value: Float in [0, -1, 0, 1, 0, 0, 0, 0, 1] { appendFloat(value, to: &person) }
-        }
-        for value: Float in [4, 5, 6, 1, 2, 3] { appendFloat(value, to: &person) }
-        XCTAssertEqual(person.count, 892)
-        data.replaceSubrange(172 ..< 172 + 2420, with: person)
-        replaceUInt32(3, at: 4, in: &data)
-        replaceUInt32(2, at: 12, in: &data)
-        replaceUInt32(2, at: 80, in: &data)
-        replaceUInt64(UInt64(person.count), at: 164, in: &data)
-        replaceUInt64(UInt64(172 + person.count), at: 136, in: &data)
-
+        let data = try makeCompactArchiveData(peopleCount: 1, capacity: 8)
         let reader = try CoMotionArchiveReader(data: data)
         XCTAssertEqual(reader.formatVersion, 3)
         XCTAssertEqual(reader.failedFrameCount, 1)
@@ -73,6 +58,25 @@ final class CoMotionArchiveReaderTests: XCTestCase
             XCTAssertThrowsError(try CoMotionArchiveReader(data: invalid))
         }
         XCTAssertThrowsError(try CoMotionArchiveReader(data: data.dropLast()))
+    }
+
+    func testArchivePeopleCapacityDependsOnFormatAndHeader() throws
+    {
+        for capacity in [8, 48]
+        {
+            let data = try makeCompactArchiveData(peopleCount: capacity, capacity: UInt32(capacity))
+            let reader = try CoMotionArchiveReader(data: data)
+            let people = try reader.rigPeople(at: 0)
+            XCTAssertEqual(people.count, capacity)
+            XCTAssertEqual(people.last?.translation.x, Float(capacity))
+
+            let overCapacity = try makeCompactArchiveData(peopleCount: capacity + 1, capacity: UInt32(capacity))
+            XCTAssertThrowsError(try CoMotionArchiveReader(data: overCapacity))
+        }
+
+        var fullArchive = try makeArchiveData()
+        replaceUInt32(48, at: 92, in: &fullArchive)
+        XCTAssertThrowsError(try CoMotionArchiveReader(data: fullArchive))
     }
 
     func testResolvesLoopedAndClampedFrameIndexes() throws
@@ -220,6 +224,34 @@ final class CoMotionArchiveReaderTests: XCTestCase
                 frameIndex
             )
         }
+    }
+
+    private func makeCompactArchiveData(peopleCount: Int, capacity: UInt32) throws -> Data
+    {
+        var data = try makeArchiveData()
+        var person = Data()
+        appendFloat(0.75, to: &person)
+        for _ in 0 ..< 24
+        {
+            for value: Float in [0, -1, 0, 1, 0, 0, 0, 0, 1] { appendFloat(value, to: &person) }
+        }
+        for value: Float in [4, 5, 6, 1, 2, 3] { appendFloat(value, to: &person) }
+        XCTAssertEqual(person.count, 892)
+        var payload = Data()
+        for personIndex in 0 ..< peopleCount
+        {
+            replaceUInt32(Float(personIndex + 1).bitPattern, at: person.count - 12, in: &person)
+            payload.append(person)
+        }
+        data.replaceSubrange(172 ..< 172 + 2420, with: payload)
+        replaceUInt32(capacity, at: 92, in: &data)
+        replaceUInt32(UInt32(peopleCount), at: 160, in: &data)
+        replaceUInt32(3, at: 4, in: &data)
+        replaceUInt32(2, at: 12, in: &data)
+        replaceUInt32(2, at: 80, in: &data)
+        replaceUInt64(UInt64(payload.count), at: 164, in: &data)
+        replaceUInt64(UInt64(172 + payload.count), at: 136, in: &data)
+        return data
     }
 
     private func makeArchiveData() throws -> Data

@@ -4,6 +4,8 @@ import UniformTypeIdentifiers
 struct CharacterModelSettingsView: View
 {
     let settings: CharacterModelSettings
+    let usesDefaultHuman: Bool
+    let addInspector: (() -> Void)?
     let selectModel: (URL?) -> Void
     let selectArchive: (URL?) -> Void
     let setModelPathStorage: (Bool) -> Void
@@ -15,11 +17,13 @@ struct CharacterModelSettingsView: View
         {
             CharacterModelSettingsSection(
                 modelURL: settings.characterModelURL,
-                allowsBuiltIn: true,
+                usesDefaultHuman: usesDefaultHuman,
                 storesAbsolutePath: settings.storeAbsoluteModelPath == true,
                 selectModel: selectModel,
                 setPathStorage: setModelPathStorage
             )
+            Button("Add Character Inspector", systemImage: "slider.horizontal.3") { addInspector?() }
+                .disabled(addInspector == nil)
             MotionArchiveSettingsSection(
                 archiveURL: settings.motionArchiveURL,
                 storesAbsolutePath: settings.storeAbsoluteArchivePath == true,
@@ -34,7 +38,7 @@ struct CharacterModelSettingsView: View
 struct CharacterModelSettingsSection: View
 {
     @State var modelURL: URL?
-    let allowsBuiltIn: Bool
+    @State var usesDefaultHuman: Bool
     let storesAbsolutePath: Bool
     let selectModel: (URL?) -> Void
     let setPathStorage: (Bool) -> Void
@@ -45,19 +49,20 @@ struct CharacterModelSettingsSection: View
     {
         Section("Character Model")
         {
-            Text(modelURL?.lastPathComponent ?? (allowsBuiltIn ? "Default Human" : "No model selected"))
+            Text(modelURL?.lastPathComponent ?? (usesDefaultHuman ? "Default Human" : "No model selected"))
             Button("Choose Character Model", systemImage: "folder")
             {
                 isChoosingModel = true
             }
-            if modelURL != nil
+            if modelURL != nil || !usesDefaultHuman
             {
                 Button(
-                    allowsBuiltIn ? "Use Default Human" : "Clear Character Model",
-                    systemImage: allowsBuiltIn ? "person" : "xmark"
+                    "Use Default Human",
+                    systemImage: "person"
                 )
                 {
                     modelURL = nil
+                    usesDefaultHuman = true
                     selectModel(nil)
                 }
             }

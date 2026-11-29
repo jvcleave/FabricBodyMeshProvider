@@ -22,6 +22,10 @@
 	<integer>1</integer>
 	<key>FabricPluginDisplayName</key>
 	<string>Body Mesh Provider</string>
+	<key>FabricPluginDocumentOnlyNodeIDs</key>
+	<array>
+		<string>BodyMeshCharacterAssetNode</string>
+	</array>
 	<key>NSPrincipalClass</key>
 	<string>$(PRODUCT_MODULE_NAME).BodyMeshProviderPlugin</string>
 </dict>

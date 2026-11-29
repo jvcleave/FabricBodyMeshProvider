@@ -7,12 +7,14 @@ import SwiftUI
 import os
 import simd
 
-public final class BodyMeshCharacterNode: ObjectNode<Object>
+public class BodyMeshCharacterNode: ObjectNode<Object>
 {
-    public override class var name: String { "Rigged Character" }
+    public override class var name: String { "Performer" }
     public override class var nodeType: Node.NodeType { .Object(objectType: .Loader) }
     public override class var nodeTimeMode: Node.TimeMode { .TimeBase }
-    public override class var nodeDescription: String { "Animate the default Human or a mapped Creator USDZ with CoMotion." }
+    public override class var nodeDescription: String { "Animate a rigged character with mocap and share its model with Character Inspector or Performer Stage." }
+
+    class var defaultsToStandalone: Bool { true }
 
     private struct SourceRequest: Sendable
     {
@@ -59,6 +61,10 @@ public final class BodyMeshCharacterNode: ObjectNode<Object>
         }
         return BodyMeshPlaybackPorts.inputs() + ports + BodyMeshPlaybackPorts.outputs() + [
             (
+                "outputCharacter",
+                NodePort<String>(name: "Character", kind: .Outlet, description: "Model reference for Character Inspector or Performer Stage")
+            ),
+            (
                 "inputCoMotionFrame",
                 NodePort<CoMotionFramePayload.Values>(
                     name: "Mocap Frame",
@@ -69,6 +75,7 @@ public final class BodyMeshCharacterNode: ObjectNode<Object>
         ]
     }
 
+    public var outputCharacter: NodePort<String> { port(named: "outputCharacter") }
     private var inputCoMotionFrame: NodePort<CoMotionFramePayload.Values> { port(named: "inputCoMotionFrame") }
 
     public var outputDetectedBodies: NodePort<Int> { port(named: "outputDetectedBodies") }
@@ -100,7 +107,10 @@ public final class BodyMeshCharacterNode: ObjectNode<Object>
         let resolved = settings.resolvingSources(relativeTo: directory)
         sourceRequest.withLock { request in
             let previous = request.settings.resolvingSources(relativeTo: directory)
-            if previous.characterModelURL != resolved.characterModelURL { request.modelRevision &+= 1 }
+            if previous.characterModelURL != resolved.characterModelURL || previous.usesDefaultHuman != resolved.usesDefaultHuman
+            {
+                request.modelRevision &+= 1
+            }
             if previous.motionArchiveURL != resolved.motionArchiveURL { request.archiveRevision &+= 1 }
             request.settings = settings
         }
@@ -116,6 +126,8 @@ public final class BodyMeshCharacterNode: ObjectNode<Object>
             let settings = sourceRequest.withLock { $0.settings }.resolvingSources(relativeTo: graph?.fileReferenceBaseURL)
             return AnyView(CharacterModelSettingsView(
                 settings: settings,
+                usesDefaultHuman: settings.usesDefaultHuman ?? Self.defaultsToStandalone,
+                addInspector: graph == nil ? nil : { self.addInspector() },
                 selectModel: { [weak self] url in
                     guard let self else { return }
                     let directory = self.graph?.fileReferenceBaseURL
@@ -127,6 +139,7 @@ public final class BodyMeshCharacterNode: ObjectNode<Object>
                         return request.settings
                     }
                     settings.characterModelURL = url
+                    settings.usesDefaultHuman = url == nil && !Self.defaultsToStandalone ? true : nil
                     self.setSettings(settings.savingSources(relativeTo: directory))
                 },
                 selectArchive: { [weak self] url in
@@ -149,6 +162,29 @@ public final class BodyMeshCharacterNode: ObjectNode<Object>
                     self?.updatePathStorage(\.storeAbsoluteArchivePath, enabled: enabled)
                 }
             ))
+        }
+    }
+
+    @MainActor private func addInspector()
+    {
+        guard let graph else { return }
+        let output = outputCharacter
+        let viewInputs = output.connectedInlets.filter { $0.node is BodyMeshSceneViewNode }
+        let inspector = CharacterInspectorNode(context: context)
+        inspector.offset = CGSize(width: offset.width + 45, height: offset.height - 185 - CGFloat(output.connectedInlets.count) * 75)
+
+        let undo = graph.undoManager
+        undo?.beginUndoGrouping()
+        defer
+        {
+            undo?.endUndoGrouping()
+            undo?.setActionName("Add Character Inspector")
+        }
+        graph.addNode(inspector)
+        guard graph.connect(output, to: inspector.inputCharacter) != nil else { return }
+        if viewInputs.count == 1, let inlet = viewInputs.first
+        {
+            graph.connect(inspector.outputCharacter, to: inlet)
         }
     }
 
@@ -184,6 +220,9 @@ public final class BodyMeshCharacterNode: ObjectNode<Object>
         _ = evaluate(object: sceneObject, atTime: executionInfo.timing.time)
         let request = sourceRequest.withLock { $0 }
         let settings = request.settings.resolvingSources(relativeTo: graph?.fileReferenceBaseURL)
+        let usesDefaultHuman = settings.usesDefaultHuman ?? Self.defaultsToStandalone
+        let modelURL = settings.characterModelURL ?? (usesDefaultHuman ? BodyMeshProviderResources.defaultHumanURL : nil)
+        outputCharacter.send(modelURL?.absoluteString)
         // A published inlet can receive a value from an enclosing Sub Graph.
         let usesSharedInput = inputCoMotionFrame.published || !inputCoMotionFrame.connectedOutlets.isEmpty
         if usesSharedMotion != usesSharedInput
@@ -200,7 +239,20 @@ public final class BodyMeshCharacterNode: ObjectNode<Object>
         var detectedBodies = 0
         do
         {
-            try loadCharacterModel(FileRequest(url: settings.characterModelURL, revision: request.modelRevision))
+            if inputVisible.value == false, !usesSharedMotion, settings.motionArchiveURL == nil
+            {
+                // A reference-only Performer leaves model loading and posing to the stage.
+                if importedCharacter != nil
+                {
+                    sceneObject.removeAll()
+                    importedCharacter = nil
+                    attemptedModel = nil
+                }
+                try loadMotionArchive(FileRequest(url: nil, revision: request.archiveRevision))
+                publishFrame(index: nil, detected: 0, output: 0)
+                return
+            }
+            try loadCharacterModel(FileRequest(url: settings.characterModelURL, revision: request.modelRevision), usesDefaultHuman: usesDefaultHuman)
             if usesSharedMotion
             {
                 try updateSharedFrame()
@@ -311,7 +363,7 @@ public final class BodyMeshCharacterNode: ObjectNode<Object>
         publishMotionMetadata(frameRate: frame.frameRate, frameCount: frame.frameCount, sourceSize: frame.sourceSize)
     }
 
-    private func loadCharacterModel(_ request: FileRequest) throws
+    private func loadCharacterModel(_ request: FileRequest, usesDefaultHuman: Bool) throws
     {
         guard attemptedModel != request else { return }
         attemptedModel = request
@@ -324,10 +376,11 @@ public final class BodyMeshCharacterNode: ObjectNode<Object>
         {
             prepared = try CharacterModelRenderable(context: context, sourceURL: url)
         }
-        else
+        else if usesDefaultHuman
         {
             prepared = try CharacterModelRenderable(context: context, model: BodyMeshProviderResources.defaultHumanModel())
         }
+        else { return }
         guard sourceRequest.withLock({ $0.modelRevision == request.revision }) else { return }
         sceneObject.add(prepared.object)
         importedCharacter = prepared

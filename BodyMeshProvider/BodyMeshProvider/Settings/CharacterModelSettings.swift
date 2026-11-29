@@ -3,9 +3,9 @@ import Foundation
 
 public struct CharacterModelSettings: NodeSettings
 {
-    /// Nil selects the built-in CoMotion body. A URL selects an imported rig.
     public var characterModelURL: URL?
     public var motionArchiveURL: URL?
+    var usesDefaultHuman: Bool?
     var storeAbsoluteModelPath: Bool?
     var storeAbsoluteArchivePath: Bool?
 

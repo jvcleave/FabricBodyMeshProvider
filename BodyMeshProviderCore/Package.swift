@@ -14,7 +14,7 @@ let package = Package(
         ),
     ],
     dependencies: [
-        .package(url: "https://github.com/jvcleave/CMCaptureKit.git", exact: "0.1.1"),
+        .package(url: "https://github.com/jvcleave/CMCaptureKit.git", revision: "6de4c09ecbabb04bcded04e670a24d9edcaf76d9"),
     ],
     targets: [
         .target(

@@ -118,14 +118,14 @@ Ship a `.fabric` graph alongside its two mapped Creator USDZs and one CoMotion
 archive. Use paths relative to the saved graph so users can move the sample
 folder, reopen the graph, and export a movie.
 
-- Two **Body Mesh Character Asset** nodes select `human1.usdz` and
+- Two **Performer** nodes select `human1.usdz` and
   `human2.usdz` and feed the view's **Character A** and **Character B** inputs.
 - **Mocap Data** opens `motiondata.bin`, a CoMotion v2 archive in the same
   format as `frames.bin`. Its **Mocap Frame** drives the active character.
-- **Characters View** prepares both models at graph startup and poses the
+- **Performer Stage** prepares both models at graph startup and poses the
   character selected by **Character Index**. Position and rotate the view as
   one object in the scene.
-- **Mocap Scene Camera** uses **Camera Transform** from the view and
+- **Performer Stage Camera** uses **Camera Transform** from the view and
   **Source Size** from Mocap Data for capture framing.
 - A **Directional Light** illuminates the character. The graph shows these
   nodes together at the root.

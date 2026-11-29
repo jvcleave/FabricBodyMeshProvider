@@ -61,7 +61,7 @@ struct CoMotionFramePayload
                   return size > 0 && size <= CoMotionArchiveFormat.maximumDimension
               }),
               let confidence = values["confidence"],
-              confidence.count <= CoMotionArchiveFormat.maximumPeoplePerFrame,
+              confidence.count <= CoMotionArchiveFormat.maximumRigPeoplePerFrame,
               confidence.allSatisfy({ $0.isFinite && $0 >= 0 && $0 <= 1 }),
               let skinningTransforms = values["skinningTransforms"],
               skinningTransforms.count == confidence.count * CoMotionMeshParameters.skinningTransformCount,
@@ -79,7 +79,8 @@ struct CoMotionFramePayload
         }
         else
         {
-            guard let betas = values["betas"], betas.count == confidence.count * CoMotionMeshParameters.betaCount,
+            guard confidence.count <= CoMotionArchiveFormat.maximumPeoplePerFrame,
+                  let betas = values["betas"], betas.count == confidence.count * CoMotionMeshParameters.betaCount,
                   betas.allSatisfy(\.isFinite),
                   let poseFeatures = values["poseFeatures"], poseFeatures.count == confidence.count * CoMotionMeshParameters.poseFeatureCount,
                   poseFeatures.allSatisfy(\.isFinite)

@@ -30,7 +30,7 @@ public enum CoMotionArchiveReaderError: LocalizedError, Equatable, Sendable
             case let .frameOutOfRange(frameIndex):
                 return "CoMotion frame \(frameIndex) is outside the archive."
             case .requiresCharacterModel:
-                return "Choose a rigged USDZ in Rigged Character to play this compact motion archive."
+                return "Choose a rigged USDZ in Performer to play this compact motion archive."
             case .truncated:
                 return "The CoMotion archive is truncated."
             case .exceedsSizeLimit:

@@ -1016,7 +1016,7 @@
                 "id" : "3001B85D-2F0A-4A96-9254-3CE1CA3E389C",
                 "kind" : "Inlet",
                 "published" : false,
-                "portDescription" : "Connect Camera Transform from Characters View",
+                "portDescription" : "Connect Camera Transform from Performer Stage",
                 "name" : "Camera Transform"
               }
             }
