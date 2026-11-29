@@ -1,6 +1,6 @@
 # New Features scene and Creator USDZ support
 
-Build `New Features.fabric` from the [Character Switching example](../../../FabricScenes/Character%20Switching/Character%20Switching.fabric). One **CoMotion Data** node plays a group recording. **Body Mesh View** poses one instance of the selected USDZ for each accepted detection. Publish **Character Index**, **Maximum Bodies**, and a face color wired to a Fabric material. Open on a frame with several visible faces, through the source camera authored for the recording.
+Build `New Features.fabric` from the [Character Switching example](../../../FabricScenes/Character%20Switching/Character%20Switching.fabric). One **Mocap Data** node plays a group recording. **Body Mesh View** poses one instance of the selected USDZ for each accepted detection. Publish **Character Index**, **Maximum Bodies**, and a face color wired to a Fabric material. Open on a frame with several visible faces, through the source camera authored for the recording.
 
 ## Sample inputs
 
@@ -17,7 +17,7 @@ Use the four exports in `~/Desktop/SAMPLE_DATA` for local verification. Keep sce
 
 Keep **CMCaptureKit** as the compact v3 reader. The plug-in currently pins 0.1.1. The earlier standalone reader probe decoded the 20-pose frame using revision `6de4c09`. Tag 0.1.2 also predates that change. Use the verified revision as the initial pin in the core package and Xcode resolution, then check it through the plug-in. Keep the full v2 reader at its original eight-person contract. [Candidate reader](https://github.com/jvcleave/CMCaptureKit/commit/6de4c09ecbabb04bcded04e670a24d9edcaf76d9)
 
-- Accept both eight- and 48-capacity compact v3 archives. Carry each frame through **CoMotion Data**, shared-frame validation, the **Maximum Bodies** control, and character selection without truncating it at eight. Preserve old scenes' saved limits and confidence settings.
+- Accept both eight- and 48-capacity compact v3 archives. Carry each frame through **Mocap Data**, shared-frame validation, the **Maximum Bodies** control, and character selection without truncating it at eight. Preserve old scenes' saved limits and confidence settings.
 - Estella2 imported with 594,541 vertices and 1,133,065 triangles across the model. Its largest part, Nerves_brain, uses 161,249 vertices and 966,786 triangle indices. Body Mesh Character rendered the supplied USDZ with one full v2 frame and three compact v3 frames using the [character import limits](../../../README.md#body-mesh-character). Verify group playback and switching with the 48-capacity recording next.
 - Connect Estella to **Character A** and Estella2 to **Character B**. At frame 4074, set **Maximum Bodies** to 48 and **Confidence** to 0.18. Verify that 20 instances take distinct recorded poses. Switch A/B/A while paused, then during playback. Each switch should preserve the frame, performer positions, and group placement.
 - Exercise the actual capacity boundary with a small generated 48-pose frame. Check an eight-capacity v3 archive, full v2 playback and rejection of a frame whose pose count exceeds the archive’s declared capacity. The supplied recording covers the 20-person rendering case.

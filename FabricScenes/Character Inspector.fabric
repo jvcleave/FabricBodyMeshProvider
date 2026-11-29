@@ -891,7 +891,7 @@
                 "id" : "88F98E8A-F55D-4D0F-9145-8C806B38668B",
                 "kind" : "Inlet",
                 "name" : "CoMotion Frame",
-                "portDescription" : "Detections and pose parameters from CoMotion Data",
+                "portDescription" : "Detections and pose parameters from Mocap Data",
                 "published" : false
               },
               "isParameterPort" : false,

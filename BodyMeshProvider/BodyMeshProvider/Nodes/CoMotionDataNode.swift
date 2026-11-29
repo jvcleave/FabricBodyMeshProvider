@@ -8,7 +8,7 @@ import os
 
 public final class CoMotionDataNode: Node
 {
-    public override class var name: String { "CoMotion Data" }
+    public override class var name: String { "Mocap Data" }
     public override class var nodeType: Node.NodeType { .Utility }
     public override class var nodeExecutionMode: Node.ExecutionMode { .Provider }
     public override class var nodeTimeMode: Node.TimeMode { .TimeBase }

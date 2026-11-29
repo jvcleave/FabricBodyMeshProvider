@@ -120,13 +120,13 @@ folder, reopen the graph, and export a movie.
 
 - Two **Body Mesh Character Asset** nodes select `human1.usdz` and
   `human2.usdz` and feed the view's **Character A** and **Character B** inputs.
-- **CoMotion Data** opens `motiondata.bin`, a CoMotion v2 archive in the same
+- **Mocap Data** opens `motiondata.bin`, a CoMotion v2 archive in the same
   format as `frames.bin`. Its **CoMotion Frame** drives the active character.
 - **Body Mesh View** prepares both models at graph startup and poses the
   character selected by **Character Index**. Position and rotate the view as
   one object in the scene.
 - **Body Mesh View Camera** uses **Camera Transform** from the view and
-  **Source Size** from CoMotion Data for capture framing.
+  **Source Size** from Mocap Data for capture framing.
 - A **Directional Light** illuminates the character. The graph shows these
   nodes together at the root.
 
@@ -135,7 +135,7 @@ a positive integer `N` for the number of rendered frames per character. Use
 **Number Binary Operator** (Divide), **Round Number** (Floor), and
 **Number Binary Operator** (Modulo) to compute `floor(Frame Number / N) % 2`.
 Connect the modulo result to the view's **Character Index**. Each switch
-renders the selected character at the frame already supplied by CoMotion Data.
+renders the selected character at the frame already supplied by Mocap Data.
 
 Verify that preview and a movie export from the reopened sample show
 `human1.usdz` on frame `0`, `human2.usdz` on frame `N`, and `human1.usdz` again

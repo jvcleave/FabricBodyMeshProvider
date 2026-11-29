@@ -9,7 +9,7 @@ and exposes them as time-varying Satin geometry.
 
 The plug-in provides **Body Mesh Character Asset** for mapped USDZ references,
 **Character Inspector** for optional visibility and material controls,
-**CoMotion Data** for shared archive playback, and **Body Mesh View** for posing
+**Mocap Data** for shared archive playback, and **Body Mesh View** for posing
 and placement with **Body Mesh View Camera**. **Body Mesh Character** also
 supports a self-contained character, and **Body Mesh Provider** supplies
 geometry for Fabric meshes.
@@ -116,7 +116,7 @@ the plug-in. [USDZ update plan](docs/internal/todos/USDZ_CHARACTER_MODEL_UPDATE_
 
 | Port | Direction | Fabric type | Default or requirement | Description |
 | --- | --- | --- | --- | --- |
-| `CoMotion Frame` | Input | `Dictionary of Array of Float` | Optional | Receives a shared frame from CoMotion Data and uses it as the motion source. |
+| `CoMotion Frame` | Input | `Dictionary of Array of Float` | Optional | Receives a shared frame from Mocap Data and uses it as the motion source. |
 | `Time` | Input | `Float` | Graph time when unconnected | Selects a local archive frame by time in seconds. |
 | `Loop` | Input | `Bool` | `true` | Wraps local archive playback. Turn it off to hold the endpoint poses. |
 | `Playback Rate` | Input | `Float` | `1` | Multiplies graph-time playback for the local archive when `Time` is unconnected. |
@@ -136,9 +136,9 @@ the plug-in. [USDZ update plan](docs/internal/todos/USDZ_CHARACTER_MODEL_UPDATE_
 | `Frame Available` | Output | `Bool` | — | True when `Output Bodies` is greater than zero. |
 | `Source Size` | Output | `Vector 2` | — | Encoded source width and height. Connect it to Body Mesh Intrinsic Camera. |
 
-## CoMotion Data
+## Mocap Data
 
-Add **CoMotion Data** from Utility. Choose a v2 or v3 `.bin` file, a Creator
+Add **Mocap Data** from Utility. Choose a v2 or v3 `.bin` file, a Creator
 `.messcapture`, or a prepared folder containing `frames.bin`. Use **Time**,
 **Loop**, and **Playback Rate** to control the archive.
 
@@ -148,7 +148,7 @@ model, **Confidence**, and **Maximum Bodies**. **Body Mesh View** accepts the
 same frame output and applies it to the selected USDZ. Connect **Source Size**
 to either body mesh camera for source-framed rendering.
 
-### CoMotion Data port reference
+### Mocap Data port reference
 
 | Port | Direction | Fabric type | Default or requirement | Description |
 | --- | --- | --- | --- | --- |
@@ -226,9 +226,9 @@ can have its own overrides when both refer to the same USDZ.
 
 Connect the **Character** output from a **Body Mesh Character Asset** or a
 **Character Inspector** to **Character A** and optionally to **Character B**.
-Connect **CoMotion Frame** from **CoMotion Data**.
+Connect **CoMotion Frame** from **Mocap Data**.
 The view prepares both connected models when their references change.
-**Character Index** selects A at `0` and B at `1` while CoMotion Data continues
+**Character Index** selects A at `0` and B at `1` while Mocap Data continues
 playing. The view applies its **Confidence** and **Maximum Bodies** filters to
 the current frame. Use **Position**, **Orientation**, and **Scale** to place
 the view in the Fabric scene and add a scene light to illuminate it.
@@ -245,7 +245,7 @@ visible meshes. The box follows the view and appears in preview and export.
 | `Character A` | Input | `Virtual` | Connect a Character output for index `0` | Accepts a USDZ file reference from an asset or a character with inspector overrides. |
 | `Character B` | Input | `Virtual` | Connect a Character output for index `1` | Optional second character slot with the same accepted values as `Character A`. |
 | `Character Index` | Input | `Int` | `0` (range `0...1`) | Selects `Character A` at `0` or `Character B` at `1`. |
-| `CoMotion Frame` | Input | `Dictionary of Array of Float` | Connect CoMotion Data | Supplies the detections and poses for the selected character. |
+| `CoMotion Frame` | Input | `Dictionary of Array of Float` | Connect Mocap Data | Supplies the detections and poses for the selected character. |
 | `Camera Distance` | Input | `Float` | `0` (nonnegative) | Sets the distance from the capture eye to the view pivot in scene units. |
 | `Draw Bounding Box` | Input | `Bool` | `false` | Draws the posed bounds of the visible character meshes. |
 | `Confidence` | Input | `Float` | `0.2` (range `0.05...1`) | Filters detections from the incoming frame by confidence. |
@@ -260,7 +260,7 @@ visible meshes. The box follows the view and appears in preview and export.
 ## Body Mesh View Camera
 
 Connect **Camera Transform** from **Body Mesh View** and **Source Size** from
-**CoMotion Data**. The camera follows the view and retains the source framing.
+**Mocap Data**. The camera follows the view and retains the source framing.
 Other Fabric cameras can see the view in the scene.
 
 ### Body Mesh View Camera port reference
@@ -403,7 +403,7 @@ Both branches use `human2.usdz` and the same CoMotion playback. Keep the
 ### Character Switching sample
 
 The scene alternates `human1.usdz` and `human2.usdz` over one CoMotion archive.
-Both character assets, **CoMotion Data**, **Body Mesh View**, and **Body Mesh
+Both character assets, **Mocap Data**, **Body Mesh View**, and **Body Mesh
 View Camera** are visible on the root graph. Use **Frames per Character** to
 set the switch interval and **Body Mesh View** to place the active character.
 In the Published inspector, set **Camera View** to `0` to follow the view or

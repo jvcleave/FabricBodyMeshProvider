@@ -63,7 +63,7 @@ public final class BodyMeshSceneViewNode: ObjectNode<Object>
             (
                 "inputCoMotionFrame",
                 NodePort<CoMotionFramePayload.Values>(
-                    name: "CoMotion Frame", kind: .Inlet, description: "Detections and pose parameters from CoMotion Data"
+                    name: "CoMotion Frame", kind: .Inlet, description: "Detections and pose parameters from Mocap Data"
                 )
             ),
             (
