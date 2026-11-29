@@ -6,7 +6,7 @@ import simd
 
 public final class BodyMeshSceneViewNode: ObjectNode<Object>
 {
-    public override class var name: String { "Body Mesh View" }
+    public override class var name: String { "Characters View" }
     public override class var nodeType: Node.NodeType { .Object(objectType: .Mesh) }
     public override class var nodeDescription: String { "Place and pose a selected USDZ character using shared CoMotion frames." }
 
@@ -121,7 +121,7 @@ public final class BodyMeshSceneViewNode: ObjectNode<Object>
             throw FabricError(
                 .execution(.failed),
                 severity: .recoverable,
-                message: "Body Mesh View requires a finite position, valid orientation, positive scale, and nonnegative camera distance."
+                message: "Characters View requires a finite position, valid orientation, positive scale, and nonnegative camera distance."
             )
         }
         _ = evaluate(object: sceneObject, atTime: executionInfo.timing.time)

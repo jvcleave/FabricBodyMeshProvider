@@ -9,8 +9,8 @@ and exposes them as time-varying Satin geometry.
 
 The plug-in provides **Body Mesh Character Asset** for mapped USDZ references,
 **Character Inspector** for optional visibility and material controls,
-**Mocap Data** for shared archive playback, and **Body Mesh View** for posing
-and placement with **Body Mesh View Camera**. **Body Mesh Character** also
+**Mocap Data** for shared archive playback, and **Characters View** for posing
+and placement with **Mocap Scene Camera**. **Body Mesh Character** also
 supports a self-contained character, and **Body Mesh Provider** supplies
 geometry for Fabric meshes.
 
@@ -144,7 +144,7 @@ Add **Mocap Data** from Utility. Choose a v2 or v3 `.bin` file, a Creator
 
 Connect **CoMotion Frame** to the matching inlet on each **Body Mesh Character**.
 The shared frame drives playback when connected. Each character applies its own
-model, **Confidence**, and **Maximum Bodies**. **Body Mesh View** accepts the
+model, **Confidence**, and **Maximum Bodies**. **Characters View** accepts the
 same frame output and applies it to the selected USDZ. Connect **Source Size**
 to either body mesh camera for source-framed rendering.
 
@@ -162,19 +162,19 @@ to either body mesh camera for source-framed rendering.
 
 Choose a mapped Creator `.usdz` in Settings. The **Character** outlet sends its
 file reference as a Fabric string. The source node can drive more than one
-**Body Mesh View**.
+**Characters View**.
 
 ### Body Mesh Character Asset port reference
 
 | Port | Direction | Fabric type | Default or requirement | Description |
 | --- | --- | --- | --- | --- |
-| `Character` | Output | `String` | Choose a USDZ in Settings | Sends the file reference to Body Mesh View or Character Inspector. |
+| `Character` | Output | `String` | Choose a USDZ in Settings | Sends the file reference to Characters View or Character Inspector. |
 
 ## Character Inspector
 
 With the graph running, open a character asset's Settings and choose **Add
 Character Inspector**. The action connects the asset to an inspector and
-inserts it into a single direct **Body Mesh View** connection. For a shared
+inserts it into a single direct **Characters View** connection. For a shared
 asset, wire the inspector's **Character** output to the view input you want
 to control. You can also add **Character Inspector** from Utility and connect
 it manually.
@@ -202,7 +202,7 @@ it a short label such as **Gun Visible**, right-click the inlet and choose
 to keep the name.
 
 ```text
-Body Mesh Character Asset ──► Character Inspector ──► Body Mesh View / Character B
+Body Mesh Character Asset ──► Character Inspector ──► Characters View / Character B
                                Gun Visible   ◄── Boolean control
                                Body Material ◄── Physical Material
 ```
@@ -220,9 +220,9 @@ can have its own overrides when both refer to the same USDZ.
 | `Nerves Visible` | Input | `Bool` | `true` (expose in Settings) | Controls the meshes under the selected USD Nerves group. |
 | `<Material> Material Visible` | Input | `Bool` | `true` (expose in Settings) | Controls every surface bound to the selected USD material. A surface draws when its group, mesh and material are all visible. |
 | `<Material> Material` | Input | `Material` | Expose in Settings, then wire a Fabric material | Replaces the material on every surface bound to the selected USD material. An empty inlet uses the incoming character's material choice. |
-| `Character` | Output | `Virtual` | — | Sends the USDZ reference and its overrides to Body Mesh View or another inspector. |
+| `Character` | Output | `Virtual` | — | Sends the USDZ reference and its overrides to Characters View or another inspector. |
 
-## Body Mesh View
+## Characters View
 
 Connect the **Character** output from a **Body Mesh Character Asset** or a
 **Character Inspector** to **Character A** and optionally to **Character B**.
@@ -238,7 +238,7 @@ visible meshes. The box follows the view and appears in preview and export.
 
 **Camera Distance** sets the pivot depth measured from the capture eye.
 
-### Body Mesh View port reference
+### Characters View port reference
 
 | Port | Direction | Fabric type | Default or requirement | Description |
 | --- | --- | --- | --- | --- |
@@ -255,19 +255,19 @@ visible meshes. The box follows the view and appears in preview and export.
 | `Position` | Input | `Vector 3` | `(0, 0, 0)` | Places the view pivot in world units. |
 | `Scale` | Input | `Vector 3` | `(1, 1, 1)` | Scales the view along each axis. Each factor must be positive. |
 | `Orientation` | Input | `Vector 4` | `(0, 0, 0, 1)` | Orients the view using an `(x, y, z, w)` quaternion. |
-| `Camera Transform` | Output | `Transform` | — | World transform of the capture eye. Connect it to Body Mesh View Camera to follow the view. |
+| `Camera Transform` | Output | `Transform` | — | World transform of the capture eye. Connect it to Mocap Scene Camera to follow the view. |
 
-## Body Mesh View Camera
+## Mocap Scene Camera
 
-Connect **Camera Transform** from **Body Mesh View** and **Source Size** from
+Connect **Camera Transform** from **Characters View** and **Source Size** from
 **Mocap Data**. The camera follows the view and retains the source framing.
 Other Fabric cameras can see the view in the scene.
 
-### Body Mesh View Camera port reference
+### Mocap Scene Camera port reference
 
 | Port | Direction | Fabric type | Default or requirement | Description |
 | --- | --- | --- | --- | --- |
-| `Camera Transform` | Input | `Transform` | Optional | Sets the camera's world transform from Body Mesh View. An empty inlet uses the camera's local pose. |
+| `Camera Transform` | Input | `Transform` | Optional | Sets the camera's world transform from Characters View. An empty inlet uses the camera's local pose. |
 | `Source Size` | Input | `Vector 2` | `(1920, 1080)` | Encoded source width and height used to calculate the field of view. |
 | `Orientation` | Input | `Vector 4` | `(0, 0, 0, 1)` | Local camera orientation as an `(x, y, z, w)` quaternion. |
 | `Scale` | Input | `Vector 3` | `(1, 1, 1)` | Local camera scale along each axis. |
@@ -403,9 +403,9 @@ Both branches use `human2.usdz` and the same CoMotion playback. Keep the
 ### Character Switching sample
 
 The scene alternates `human1.usdz` and `human2.usdz` over one CoMotion archive.
-Both character assets, **Mocap Data**, **Body Mesh View**, and **Body Mesh
-View Camera** are visible on the root graph. Use **Frames per Character** to
-set the switch interval and **Body Mesh View** to place the active character.
+Both character assets, **Mocap Data**, **Characters View**, and **Mocap Scene
+Camera** are visible on the root graph. Use **Frames per Character** to
+set the switch interval and **Characters View** to place the active character.
 In the Published inspector, set **Camera View** to `0` to follow the view or
 `1` to use the fixed **Scene Camera Pose**. Both viewpoints use the
 capture lens and share the same running CoMotion stream. Use **Draw Bounding

@@ -5,8 +5,8 @@ import simd
 
 public final class BodyMeshViewCameraNode: BodyMeshIntrinsicCameraNode
 {
-    public override class var name: String { "Body Mesh View Camera" }
-    public override class var nodeDescription: String { "Frame CoMotion playback from a Body Mesh View's capture eye." }
+    public override class var name: String { "Mocap Scene Camera" }
+    public override class var nodeDescription: String { "Frame motion playback using the capture eye from Characters View." }
 
     private var followsView = false
 
@@ -16,7 +16,7 @@ public final class BodyMeshViewCameraNode: BodyMeshIntrinsicCameraNode
             (
                 "inputCameraTransform",
                 NodePort<simd_float4x4>(
-                    name: "Camera Transform", kind: .Inlet, description: "Connect Camera Transform from Body Mesh View"
+                    name: "Camera Transform", kind: .Inlet, description: "Connect Camera Transform from Characters View"
                 )
             ),
         ] + super.registerPorts(context: context)

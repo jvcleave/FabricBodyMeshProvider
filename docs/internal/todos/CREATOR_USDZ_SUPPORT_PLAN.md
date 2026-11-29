@@ -1,6 +1,6 @@
 # New Features scene and Creator USDZ support
 
-Build `New Features.fabric` from the [Character Switching example](../../../FabricScenes/Character%20Switching/Character%20Switching.fabric). One **Mocap Data** node plays a group recording. **Body Mesh View** poses one instance of the selected USDZ for each accepted detection. Publish **Character Index**, **Maximum Bodies**, and a face color wired to a Fabric material. Open on a frame with several visible faces, through the source camera authored for the recording.
+Build `New Features.fabric` from the [Character Switching example](../../../FabricScenes/Character%20Switching/Character%20Switching.fabric). One **Mocap Data** node plays a group recording. **Characters View** poses one instance of the selected USDZ for each accepted detection. Publish **Character Index**, **Maximum Bodies**, and a face color wired to a Fabric material. Open on a frame with several visible faces, through the source camera authored for the recording.
 
 ## Sample inputs
 
@@ -30,13 +30,13 @@ Wire a Physical Material to A's **Face** input and publish its color. Verify all
 
 ## 3. Frame the performance with the USDZ camera
 
-Read the camera from the BLACKPINK stage independently of the selected character. The previous plan described a working-tree **Body Mesh USDZ Camera** prototype. The merged plug-in has the source-framed **Body Mesh View Camera**. Start by checking which camera metadata the shared importer can expose without preparing the baked performers. Its earlier full-scene import measured about 1.1 GiB peak resident memory. [Importer probe and prototype notes](https://github.com/jvcleave/FabricBodyMeshProvider/blob/0a93bed5f91f906ab692938f7b7372628d3e65d8/docs/internal/todos/CREATOR_USDZ_SUPPORT_PLAN.md)
+Read the camera from the BLACKPINK stage independently of the selected character. The previous plan described a working-tree **Body Mesh USDZ Camera** prototype. The merged plug-in has the source-framed **Mocap Scene Camera**. Start by checking which camera metadata the shared importer can expose without preparing the baked performers. Its earlier full-scene import measured about 1.1 GiB peak resident memory. [Importer probe and prototype notes](https://github.com/jvcleave/FabricBodyMeshProvider/blob/0a93bed5f91f906ab692938f7b7372628d3e65d8/docs/internal/todos/CREATOR_USDZ_SUPPORT_PLAN.md)
 
 Apply the authored projection and placement in Fabric's coordinate system. Compare the framing of the same performers with the source stage at 1920 × 1080. Check center and edge performers while seeking and switching A/B. This comparison should catch applying a capture-to-scene offset twice. The camera should hold its shot across each character swap.
 
 ## 4. Assemble and verify the example
 
-Place one motion source, two character references, A's face inspector and material, one Body Mesh View, the USDZ camera and scene lighting in the graph. Use frame 167 as the first candidate for the opening shot. Choose the starting frame and visible body count in the Editor so the faces and distinct poses read clearly. Keep the 20-person peak accessible on the same timeline.
+Place one motion source, two character references, A's face inspector and material, one Characters View, the USDZ camera and scene lighting in the graph. Use frame 167 as the first candidate for the opening shot. Choose the starting frame and visible body count in the Editor so the faces and distinct poses read clearly. Keep the 20-person peak accessible on the same timeline.
 
 Run the [core tests](../../../README.md#tests), build the plug-in, and verify the graph in the workspace's Xcode Editor. Play, pause, seek backward and export a representative frame. Reopen the scene with its assets relocated together and check the published controls, pose, face boundary and camera in preview and export. Confirm existing [character examples](../../../README.md#use-in-fabric) still open. Keep the Desktop exports local during development and use reviewed distributable assets for the published example.
 

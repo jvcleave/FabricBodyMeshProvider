@@ -1,11 +1,11 @@
 # Character Inspector update plan
 
 Add an optional **Character Inspector** between **Body Mesh Character Asset**
-and **Body Mesh View**. It exposes live visibility and material controls for
+and **Characters View**. It exposes live visibility and material controls for
 selected USD targets. A direct connection renders the authored character.
 
 ```text
-Body Mesh Character Asset ──► Character Inspector ──► Body Mesh View
+Body Mesh Character Asset ──► Character Inspector ──► Characters View
                                Gun Visible   ◄── Boolean control
                                Body Material ◄── Physical Material
 ```

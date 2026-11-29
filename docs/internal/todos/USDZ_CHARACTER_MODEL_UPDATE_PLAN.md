@@ -122,10 +122,10 @@ folder, reopen the graph, and export a movie.
   `human2.usdz` and feed the view's **Character A** and **Character B** inputs.
 - **Mocap Data** opens `motiondata.bin`, a CoMotion v2 archive in the same
   format as `frames.bin`. Its **CoMotion Frame** drives the active character.
-- **Body Mesh View** prepares both models at graph startup and poses the
+- **Characters View** prepares both models at graph startup and poses the
   character selected by **Character Index**. Position and rotate the view as
   one object in the scene.
-- **Body Mesh View Camera** uses **Camera Transform** from the view and
+- **Mocap Scene Camera** uses **Camera Transform** from the view and
   **Source Size** from Mocap Data for capture framing.
 - A **Directional Light** illuminates the character. The graph shows these
   nodes together at the root.

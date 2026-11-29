@@ -70,7 +70,7 @@ public final class BodyMeshViewNode: SubgraphNode
             throw FabricError(
                 .execution(.failed),
                 severity: .recoverable,
-                message: "Body Mesh View requires a finite position, a valid orientation, positive scale, and nonnegative camera distance."
+                message: "\(Self.name) requires a finite position, a valid orientation, positive scale, and nonnegative camera distance."
             )
         }
 

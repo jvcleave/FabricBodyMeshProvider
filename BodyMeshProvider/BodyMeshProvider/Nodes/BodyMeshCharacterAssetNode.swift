@@ -10,7 +10,7 @@ public final class BodyMeshCharacterAssetNode: Node
     public override class var name: String { "Body Mesh Character Asset" }
     public override class var nodeType: Node.NodeType { .Object(objectType: .Loader) }
     public override class var nodeExecutionMode: Node.ExecutionMode { .Provider }
-    public override class var nodeDescription: String { "Provides a mapped Creator USDZ for Body Mesh View." }
+    public override class var nodeDescription: String { "Provides a mapped Creator USDZ for Characters View." }
 
     private struct Settings: NodeSettings
     {
