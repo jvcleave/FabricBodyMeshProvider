@@ -40,7 +40,7 @@ public final class CoMotionDataNode: Node
             (
                 "outputCoMotionFrame",
                 NodePort<CoMotionFramePayload.Values>(
-                    name: "CoMotion Frame",
+                    name: "Mocap Frame",
                     kind: .Outlet,
                     description: "Detections and pose parameters for the selected frame"
                 )

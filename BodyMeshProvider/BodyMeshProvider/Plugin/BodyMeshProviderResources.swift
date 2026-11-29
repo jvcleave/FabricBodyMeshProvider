@@ -18,7 +18,7 @@ enum BodyMeshProviderResourceError: LocalizedError
             case .invalidMotionArchiveURL:
                 return "Choose a local CoMotion archive file or a folder containing frames.bin."
             case .invalidMotionFrame:
-                return "The CoMotion Frame input does not contain a valid motion frame."
+                return "The Mocap Frame input does not contain a valid motion frame."
         }
     }
 }

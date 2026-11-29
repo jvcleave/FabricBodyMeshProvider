@@ -116,7 +116,7 @@ the plug-in. [USDZ update plan](docs/internal/todos/USDZ_CHARACTER_MODEL_UPDATE_
 
 | Port | Direction | Fabric type | Default or requirement | Description |
 | --- | --- | --- | --- | --- |
-| `CoMotion Frame` | Input | `Dictionary of Array of Float` | Optional | Receives a shared frame from Mocap Data and uses it as the motion source. |
+| `Mocap Frame` | Input | `Dictionary of Array of Float` | Optional | Receives a shared frame from Mocap Data and uses it as the motion source. |
 | `Time` | Input | `Float` | Graph time when unconnected | Selects a local archive frame by time in seconds. |
 | `Loop` | Input | `Bool` | `true` | Wraps local archive playback. Turn it off to hold the endpoint poses. |
 | `Playback Rate` | Input | `Float` | `1` | Multiplies graph-time playback for the local archive when `Time` is unconnected. |
@@ -142,7 +142,7 @@ Add **Mocap Data** from Utility. Choose a v2 or v3 `.bin` file, a Creator
 `.messcapture`, or a prepared folder containing `frames.bin`. Use **Time**,
 **Loop**, and **Playback Rate** to control the archive.
 
-Connect **CoMotion Frame** to the matching inlet on each **Body Mesh Character**.
+Connect **Mocap Frame** to the matching inlet on each **Body Mesh Character**.
 The shared frame drives playback when connected. Each character applies its own
 model, **Confidence**, and **Maximum Bodies**. **Characters View** accepts the
 same frame output and applies it to the selected USDZ. Connect **Source Size**
@@ -155,7 +155,7 @@ to either body mesh camera for source-framed rendering.
 | `Time` | Input | `Float` | Graph time when unconnected | Selects an archive frame by time in seconds. A connection sets the playback time directly. |
 | `Loop` | Input | `Bool` | `true` | Wraps playback. Turn it off to hold the first or last frame outside the archive's range. |
 | `Playback Rate` | Input | `Float` | `1` | Multiplies graph-time playback when `Time` is unconnected. Negative values play in reverse. |
-| `CoMotion Frame` | Output | `Dictionary of Array of Float` | — | Contains the selected frame's detections, pose parameters, and motion metadata. |
+| `Mocap Frame` | Output | `Dictionary of Array of Float` | — | Contains the selected frame's detections, pose parameters, and motion metadata. |
 | `Source Size` | Output | `Vector 2` | — | Encoded source width and height for camera framing. |
 
 ## Body Mesh Character Asset
@@ -226,7 +226,7 @@ can have its own overrides when both refer to the same USDZ.
 
 Connect the **Character** output from a **Body Mesh Character Asset** or a
 **Character Inspector** to **Character A** and optionally to **Character B**.
-Connect **CoMotion Frame** from **Mocap Data**.
+Connect **Mocap Frame** from **Mocap Data**.
 The view prepares both connected models when their references change.
 **Character Index** selects A at `0` and B at `1` while Mocap Data continues
 playing. The view applies its **Confidence** and **Maximum Bodies** filters to
@@ -245,7 +245,7 @@ visible meshes. The box follows the view and appears in preview and export.
 | `Character A` | Input | `Virtual` | Connect a Character output for index `0` | Accepts a USDZ file reference from an asset or a character with inspector overrides. |
 | `Character B` | Input | `Virtual` | Connect a Character output for index `1` | Optional second character slot with the same accepted values as `Character A`. |
 | `Character Index` | Input | `Int` | `0` (range `0...1`) | Selects `Character A` at `0` or `Character B` at `1`. |
-| `CoMotion Frame` | Input | `Dictionary of Array of Float` | Connect Mocap Data | Supplies the detections and poses for the selected character. |
+| `Mocap Frame` | Input | `Dictionary of Array of Float` | Connect Mocap Data | Supplies the detections and poses for the selected character. |
 | `Camera Distance` | Input | `Float` | `0` (nonnegative) | Sets the distance from the capture eye to the view pivot in scene units. |
 | `Draw Bounding Box` | Input | `Bool` | `false` | Draws the posed bounds of the visible character meshes. |
 | `Confidence` | Input | `Float` | `0.2` (range `0.05...1`) | Filters detections from the incoming frame by confidence. |

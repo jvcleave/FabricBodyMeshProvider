@@ -789,7 +789,7 @@
               "base" : {
                 "id" : "768DA612-3901-4A8E-9587-5ED0766AC4BB",
                 "kind" : "Outlet",
-                "name" : "CoMotion Frame",
+                "name" : "Mocap Frame",
                 "portDescription" : "Detections and pose parameters for the selected frame",
                 "published" : false
               },
@@ -890,7 +890,7 @@
               "base" : {
                 "id" : "88F98E8A-F55D-4D0F-9145-8C806B38668B",
                 "kind" : "Inlet",
-                "name" : "CoMotion Frame",
+                "name" : "Mocap Frame",
                 "portDescription" : "Detections and pose parameters from Mocap Data",
                 "published" : false
               },

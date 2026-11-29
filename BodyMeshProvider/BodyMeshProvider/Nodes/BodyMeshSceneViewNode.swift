@@ -8,7 +8,7 @@ public final class BodyMeshSceneViewNode: ObjectNode<Object>
 {
     public override class var name: String { "Characters View" }
     public override class var nodeType: Node.NodeType { .Object(objectType: .Mesh) }
-    public override class var nodeDescription: String { "Place and pose a selected USDZ character using shared CoMotion frames." }
+    public override class var nodeDescription: String { "Place and pose a selected USDZ character using shared mocap frames." }
 
     private struct CharacterSlot
     {
@@ -63,7 +63,7 @@ public final class BodyMeshSceneViewNode: ObjectNode<Object>
             (
                 "inputCoMotionFrame",
                 NodePort<CoMotionFramePayload.Values>(
-                    name: "CoMotion Frame", kind: .Inlet, description: "Detections and pose parameters from Mocap Data"
+                    name: "Mocap Frame", kind: .Inlet, description: "Detections and pose parameters from Mocap Data"
                 )
             ),
             (

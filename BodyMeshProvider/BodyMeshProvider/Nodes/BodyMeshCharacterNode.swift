@@ -61,7 +61,7 @@ public final class BodyMeshCharacterNode: ObjectNode<Object>
             (
                 "inputCoMotionFrame",
                 NodePort<CoMotionFramePayload.Values>(
-                    name: "CoMotion Frame",
+                    name: "Mocap Frame",
                     kind: .Inlet,
                     description: "Shared motion frame from Mocap Data"
                 )

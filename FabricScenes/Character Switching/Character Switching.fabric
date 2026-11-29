@@ -325,7 +325,7 @@
               "base" : {
                 "id" : "EC6F51DB-2010-42C1-BC42-D1EE33104867",
                 "kind" : "Outlet",
-                "name" : "CoMotion Frame",
+                "name" : "Mocap Frame",
                 "portDescription" : "Detections and pose parameters for the selected frame",
                 "published" : false
               },
@@ -865,7 +865,7 @@
               "base" : {
                 "id" : "ACE8C880-3E56-4F43-837F-F4A6B8D7402F",
                 "kind" : "Inlet",
-                "name" : "CoMotion Frame",
+                "name" : "Mocap Frame",
                 "portDescription" : "Detections and pose parameters from Mocap Data",
                 "published" : false
               },
