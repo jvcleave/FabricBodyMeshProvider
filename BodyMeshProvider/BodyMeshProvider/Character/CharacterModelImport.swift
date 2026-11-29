@@ -23,7 +23,11 @@ struct CharacterModelImport: Sendable
     {
         let importer = USDZImporter(
             fileAccess: CharacterModelFiles(),
-            limits: USDZImportLimits(maximumSourceBytes: 512 * 1024 * 1024)
+            limits: USDZImportLimits(
+                maximumSourceBytes: 512 * 1024 * 1024,
+                maximumVerticesPerMesh: 250_000,
+                maximumIndicesPerPart: 1_500_000
+            )
         )
         let model = try await importer.importFile(
             url,
