@@ -10,7 +10,7 @@ and exposes them as time-varying Satin geometry.
 The plug-in provides **Body Mesh Character Asset** for mapped USDZ references,
 **Character Inspector** for optional visibility and material controls,
 **Mocap Data** for shared archive playback, and **Characters View** for posing
-and placement with **Mocap Scene Camera**. **Body Mesh Character** also
+and placement with **Mocap Scene Camera**. **Rigged Character** also
 supports a self-contained character, and **Body Mesh Provider** supplies
 geometry for Fabric meshes.
 
@@ -19,7 +19,7 @@ geometry for Fabric meshes.
 Leave **Store Absolute Path** off in a model, motion archive, or asset folder
 picker to save a relative path for assets inside the scene directory. Assets
 elsewhere use absolute URLs. Turn the option on to keep the selected location
-fixed when you move the scene. **Body Mesh Character** has a separate option
+fixed when you move the scene. **Rigged Character** has a separate option
 for its model and motion archive.
 
 ## Body Mesh Provider
@@ -77,9 +77,9 @@ Camera when source-matched framing is desired.
 | `Frame Available` | Output | `Bool` | — | `true` when at least one body passes filtering for the current frame. |
 | `Source Size` | Output | `Vector 2` | — | Encoded source width and height. Connect this to `Body Mesh Intrinsic Camera` for source-matched framing. |
 
-## Body Mesh Character
+## Rigged Character
 
-Add **Body Mesh Character** from Fabric's Loader group. It opens with Creator's
+Add **Rigged Character** from Fabric's Loader group. It opens with Creator's
 neutral rigged USDZ. **Choose Character Model** selects a mapped Creator USDZ
 and **Use Default Human** restores the bundled model. **Choose Motion Archive**
 accepts a `frames.bin` file, a Creator `.messcapture`, or a folder containing the
@@ -89,7 +89,7 @@ Each selected detection draws with its own pose and camera translation.
 Character USDZ source files can be up to 512 MiB. The character importer accepts
 up to 250,000 vertices per mesh and 1,500,000 triangle indices per mesh part.
 
-| Motion archive | Body Mesh Character | Body Mesh Provider geometry |
+| Motion archive | Rigged Character | Body Mesh Provider geometry |
 | --- | --- | --- |
 | Compact v3 from Creator or MESS | Default Human or a selected mapped USDZ | Posed Default Human |
 | Full CoMotion v2 | Default Human or a selected mapped USDZ with the recorded rigid poses | Reconstructed shape and pose from the recording |
@@ -112,7 +112,7 @@ toolchain with Swift 6.2 or newer, and read access to two private dependencies.
 Xcode embeds the OpenUSD and TBB frameworks and the USD schema resources in
 the plug-in. [USDZ update plan](docs/internal/todos/USDZ_CHARACTER_MODEL_UPDATE_PLAN.md)
 
-### Body Mesh Character port reference
+### Rigged Character port reference
 
 | Port | Direction | Fabric type | Default or requirement | Description |
 | --- | --- | --- | --- | --- |
@@ -142,7 +142,7 @@ Add **Mocap Data** from Utility. Choose a v2 or v3 `.bin` file, a Creator
 `.messcapture`, or a prepared folder containing `frames.bin`. Use **Time**,
 **Loop**, and **Playback Rate** to control the archive.
 
-Connect **Mocap Frame** to the matching inlet on each **Body Mesh Character**.
+Connect **Mocap Frame** to the matching inlet on each **Rigged Character**.
 The shared frame drives playback when connected. Each character applies its own
 model, **Confidence**, and **Maximum Bodies**. **Characters View** accepts the
 same frame output and applies it to the selected USDZ. Connect **Source Size**

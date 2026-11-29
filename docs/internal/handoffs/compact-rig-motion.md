@@ -23,5 +23,5 @@ explicitly selected mapped USDZ.
   0, 563 and 1125. The v2 and v3 RGBA buffers were byte-identical for each
   pair. No source scene was edited for verification.
 
-See the [playback documentation](../../../README.md#body-mesh-character) for
+See the [playback documentation](../../../README.md#rigged-character) for
 the bundled Default Human and shared motion support.

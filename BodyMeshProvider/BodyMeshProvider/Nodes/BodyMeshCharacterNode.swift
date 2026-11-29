@@ -9,7 +9,7 @@ import simd
 
 public final class BodyMeshCharacterNode: ObjectNode<Object>
 {
-    public override class var name: String { "Body Mesh Character" }
+    public override class var name: String { "Rigged Character" }
     public override class var nodeType: Node.NodeType { .Object(objectType: .Loader) }
     public override class var nodeTimeMode: Node.TimeMode { .TimeBase }
     public override class var nodeDescription: String { "Animate the default Human or a mapped Creator USDZ with CoMotion." }
