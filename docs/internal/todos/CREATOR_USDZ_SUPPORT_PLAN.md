@@ -71,6 +71,16 @@ Fabric’s GPU-skinned Otis body matched the Creator reference player within 0.0
 
 The renderer exercised standalone Performer, the transformed stage, explicit time, reverse playback, looping, clamping, and switching from BVH to CoMotion and back. A mismatched joint hierarchy produced a recoverable error and cleared the character. Selecting the original clip restored it. At frame 306 the preview and single-frame export had identical foreground silhouettes with the orthographic camera and with both stage camera modes.
 
+## 6. Cast characters by recorded track ID
+
+The [BLACKPINK Tracked Duet](../../../README.md#blackpink-tracked-duet-sample)
+assigns Otis to track 9 and Rebecca to track 19. At frames 1882 and 1883,
+track 19 moves from the fourth pose in `frames.bin` to the third. Both stages
+kept their assigned poses through that change, backward seeks and a loop.
+Seeking to frame 167 drew Otis alone, and seeking to frame 4074 drew the
+assigned duet among 20 recorded tracks. Preview and export produced identical
+foreground silhouettes at frames 1726 and 1883.
+
 ## Separate follow-ups
 
-Direct playback of baked USDZ performers, per-performer casting and tracking, materials on USD groups such as Nerves, and soundtrack playback can follow independently. The [earlier plan](https://github.com/jvcleave/FabricBodyMeshProvider/blob/0a93bed5f91f906ab692938f7b7372628d3e65d8/docs/internal/todos/CREATOR_USDZ_SUPPORT_PLAN.md) records the importer measurements, one-frame visibility fixture and proposed coverage for those features.
+Direct playback of baked USDZ performers, materials on USD groups such as Nerves, and soundtrack playback can follow independently. The [earlier plan](https://github.com/jvcleave/FabricBodyMeshProvider/blob/0a93bed5f91f906ab692938f7b7372628d3e65d8/docs/internal/todos/CREATOR_USDZ_SUPPORT_PLAN.md) records the importer measurements, one-frame visibility fixture and proposed coverage for those features.

@@ -90,6 +90,9 @@ To use the model on a stage, connect **Character** to **Character A** or
 input to draw it only on the stage. Its model reference stays live. Existing
 scenes that used a separate character source open with this input off.
 
+A mapped Creator export can also draw its visible skinned parts when the
+export omits the outer body mesh, as in Rebecca’s skeleton and wings.
+
 Character USDZ source files can be up to 512 MiB. The character importer accepts
 up to 250,000 vertices per mesh and 1,500,000 triangle indices per mesh part.
 
@@ -159,6 +162,12 @@ drives one mapped Creator Human, including its root travel. Each character
 uses its own bind axes and bone lengths. CoMotion recordings supply detections
 for **Confidence** and **Maximum Bodies**, plus the recorded **Source Size**.
 A BVH take leaves **Source Size** empty.
+
+When a compact CoMotion recording contains `frames.bin` and a sibling
+`tracks.bin`, Motion Data verifies that the companion belongs to those exact
+poses. In a tracked **Motion Frame**, `trackingVersion` is `[1]` and each
+`track:<decimal ID>` field contains the zero-based pose index and a detection
+match flag (0 or 1). IDs are local to the recording.
 
 ### Motion Data port reference
 
@@ -240,6 +249,11 @@ playing. The stage applies its **Confidence** and **Maximum Bodies** filters to
 the current frame. Use **Position**, **Orientation**, and **Scale** to place
 the stage in the Fabric scene and add a scene light to illuminate it.
 
+To cast one dancer, enter their decimal **Track ID**. The stage filters by
+that ID before applying **Confidence** and **Maximum Bodies**. It draws the
+character only on frames where the track is present and passes the threshold.
+Connect the same Motion Data outlet to another stage to cast a second dancer.
+
 Turn on **Draw Bounding Box** to render a wireframe around the active pose's
 visible meshes. The box follows the stage and appears in preview and export.
 
@@ -260,6 +274,7 @@ follows the same relative-path rules as character assets.
 | `Character A` | Input | `Virtual` | Connect a Character output for index `0` | Accepts a USDZ file reference from an asset or a character with inspector overrides. |
 | `Character B` | Input | `Virtual` | Connect a Character output for index `1` | Optional second character slot with the same accepted values as `Character A`. |
 | `Character Index` | Input | `Int` | `0` (range `0...1`) | Selects `Character A` at `0` or `Character B` at `1`. |
+| `Track ID` | Input | `String` | Empty for the group | Selects one persistent CoMotion track by its decimal ID. |
 | `Motion Frame` | Input | `Dictionary of Array of Float` | Connect Motion Data | Supplies the detections and poses for the selected character. |
 | `Camera Distance` | Input | `Float` | `0` (nonnegative) | Sets the distance from the capture eye to the view pivot in scene units. |
 | `Draw Bounding Box` | Input | `Bool` | `false` | Draws the posed bounds of the visible character meshes. |
@@ -400,6 +415,20 @@ Fabric Editor after rebuilding because Fabric discovers plug-ins when its node
 registry starts.
 
 ## Use in Fabric
+
+### BLACKPINK Tracked Duet sample
+
+[BLACKPINK Tracked Duet.fabric](FabricScenes/BLACKPINK%20Tracked%20Duet.fabric)
+loops a 16-second excerpt starting 72 seconds into the recording. Otis’s teal
+body follows track **9**. Rebecca’s orange skeleton and textured wings follow
+track **19**. Both stages use the same Motion Data and Creator camera. Change
+**Otis Track ID** or **Rebecca Track ID** in Published to recast either role.
+For example, pause in the excerpt and set Rebecca’s ID to **14** to see her
+move to another dancer’s pose.
+
+Keep the local `Tracked Duet Assets/` folder beside the scene. It contains the
+matching `frames.bin` and `tracks.bin` from the BLACKPINK capture, `Otis.usdz`,
+`Rebecca 01.usdz`, and `BLACKPINK - 'How You Like That' DANCE PERFORMANCE VIDEO 04 - Mocap Scene.usdz`.
 
 ### New Features sample
 
