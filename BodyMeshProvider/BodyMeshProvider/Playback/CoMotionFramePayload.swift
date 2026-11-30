@@ -33,6 +33,13 @@ struct CoMotionFramePayload
         {
             people = try archive.rigPeople(at: frameIndex)
             fields["formatVersion"] = [Float(CoMotionArchiveFormat.rigFormatVersion)]
+            for (index, person) in people.enumerated()
+            {
+                if let weights = person.faceWeights
+                {
+                    fields["faceSample"] = [Float(index), weights.x, weights.y, weights.z]
+                }
+            }
             if let tracks = archive.tracks
             {
                 fields["trackingVersion"] = [1]
@@ -64,7 +71,7 @@ struct CoMotionFramePayload
     {
         if values["creatorBVHVersion"] != nil
         {
-            guard values["trackingVersion"] == nil, let index = Self.scalar("frameIndex", in: values).flatMap(Int.init(exactly:)),
+            guard values["faceSample"] == nil, values["trackingVersion"] == nil, let index = Self.scalar("frameIndex", in: values).flatMap(Int.init(exactly:)),
                   let count = Self.scalar("frameCount", in: values).flatMap(Int.init(exactly:)),
                   (1...240_000).contains(count), (0..<count).contains(index),
                   let rate = Self.scalar("frameRate", in: values), rate.isFinite, rate > 0
@@ -130,6 +137,7 @@ struct CoMotionFramePayload
             guard indices.count == confidence.count else { throw BodyMeshProviderResourceError.invalidMotionFrame }
         }
 
+        let face = try Self.faceSample(values)
         frameIndex = index
         frameCount = count
         frameRate = rate
@@ -139,10 +147,22 @@ struct CoMotionFramePayload
             return CoMotionRigPerson(
                 confidence: confidence,
                 skinningTransforms: Self.personValues(skinningTransforms, count: CoMotionMeshParameters.skinningTransformCount, index: personIndex),
-                translation: SIMD3(translations[translationOffset], translations[translationOffset + 1], translations[translationOffset + 2])
+                translation: SIMD3(translations[translationOffset], translations[translationOffset + 1], translations[translationOffset + 2]),
+                faceWeights: personIndex == face?.person ? face?.weights : nil
             )
         }
         self.values = values
+    }
+
+    static func faceSample(_ values: Values) throws -> (person: Int, weights: SIMD3<Float>)?
+    {
+        guard let sample = values["faceSample"] else { return nil }
+        guard values["formatVersion"] == [3], values["creatorBVHVersion"] == nil,
+              sample.count == 4, let person = Int(exactly: sample[0]),
+              values["confidence"]?.indices.contains(person) == true,
+              sample.dropFirst().allSatisfy({ (0...1).contains($0) })
+        else { throw BodyMeshProviderResourceError.invalidMotionFrame }
+        return (person, SIMD3(sample[1], sample[2], sample[3]))
     }
 
     func people(forTrackID text: String) throws -> [CoMotionRigPerson]

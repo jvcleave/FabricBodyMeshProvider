@@ -65,7 +65,7 @@ final class CharacterModelRenderable
                 sourcePath: surface.sourcePath,
                 visibilityGroupPath: surface.visibilityGroupPath,
                 materialPath: surface.material.path,
-                skinning: CharacterModelSkinning(device: context.device, skin: surface.skin),
+                skinning: CharacterModelSkinning(device: context.device, skin: surface.skin, faceOffsets: surface.faceOffsets),
                 regions: surface.regions,
                 topology: CharacterModelGeometry.Topology(mesh: surface.geometry),
                 material: Self.makeMaterial(surface, model: model, context: context),
@@ -85,7 +85,8 @@ final class CharacterModelRenderable
             let translation = person.translation
             return try Pose(
                 matrices: rig.skinningMatrices(person.skinningTransforms),
-                translation: SIMD3(translation[0], -translation[1], -translation[2])
+                translation: SIMD3(translation[0], -translation[1], -translation[2]),
+                faceWeights: person.faceWeights ?? .zero
             )
         }
         setPose(poses)
@@ -207,10 +208,12 @@ final class CharacterModelRenderable
     {
         let matrices: [simd_float4x4]
         let translation: SIMD3<Float>
+        var faceWeights: SIMD3<Float> = .zero
     }
 
     private struct PreparedBody
     {
+        let faceWeights: SIMD3<Float>
         let palette: MTLBuffer
         let outputs: [CharacterModelSkinning.Output]
         let bounds: [Bounds]
@@ -230,6 +233,7 @@ final class CharacterModelRenderable
         // packet while another evaluation prepares the same meshes.
         let prepared = try pose.map { pose in
             try PreparedBody(
+                faceWeights: pose.faceWeights,
                 palette: CharacterModelSkinning.makePalette(pose.matrices, allocator: context.gpuAllocator),
                 outputs: surfaces.map { try $0.skinning.makeOutput(allocator: context.gpuAllocator) },
                 bounds: surfaces.map { surface in
@@ -248,7 +252,7 @@ final class CharacterModelRenderable
         {
             for (surface, output) in zip(surfaces, body.outputs)
             {
-                surface.skinning.encode(encoder: encoder, pipeline: pipeline, palette: body.palette, output: output)
+                surface.skinning.encode(encoder: encoder, pipeline: pipeline, palette: body.palette, output: output, faceWeights: body.faceWeights)
             }
         }
         encoder.endEncoding()

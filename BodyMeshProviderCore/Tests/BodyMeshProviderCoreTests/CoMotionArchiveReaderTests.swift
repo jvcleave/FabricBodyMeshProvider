@@ -1,5 +1,6 @@
 import struct CMData.RigMotionTracks
 import enum CMData.RigMotionArchiveCodec
+import CryptoKit
 import XCTest
 @testable import BodyMeshProviderCore
 
@@ -88,6 +89,45 @@ final class CoMotionArchiveReaderTests: XCTestCase
         try encoded.write(to: sidecar)
         XCTAssertThrowsError(try CoMotionArchiveReader(archiveURL: file, includeTracks: true))
         XCTAssertNil(try CoMotionArchiveReader(archiveURL: file).tracks)
+    }
+
+    func testFaceCompanionBindsWeightsToTheRecordedPose() throws
+    {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let poses = try makeCompactArchiveData(peopleCount: 2, capacity: 8)
+        try poses.write(to: directory.appending(path: "frames.bin"))
+        let metadata = try CoMotionArchiveReader(data: poses).metadata
+        let companion = directory.appending(path: "face-track.plist")
+        let good: [String: Any] = [
+            "version": 1, "captureID": metadata.videoSourceID.uuidString, "generation": metadata.encodedArtifactGeneration.uuidString,
+            "archiveDigest": Data(SHA256.hash(data: poses)), "samples": Data([15, 204, 0, 102, 2, 0, 0, 0, 0, 0]),
+            "trackedFrameCount": 1, "pairedFrameCount": 1,
+        ]
+        func load(_ fields: [String: Any]) throws -> CoMotionArchiveReader
+        {
+            try PropertyListSerialization.data(fromPropertyList: fields, format: .binary, options: 0).write(to: companion)
+            return try CoMotionArchiveReader(directoryURL: directory, includeFace: true)
+        }
+
+        let archive = try load(good)
+        let people = try archive.rigPeople(at: 0)
+        XCTAssertNil(people[0].faceWeights)
+        XCTAssertEqual(people[1].faceWeights, SIMD3<Float>(0.8, 0, 0.4))
+        XCTAssertTrue(try archive.rigPeople(at: 1).isEmpty)
+        let held = good.merging(["samples": Data([8, 204, 0, 102, 2, 0, 0, 0, 0, 0]),
+                                 "trackedFrameCount": 0, "pairedFrameCount": 0]) { _, new in new }
+        XCTAssertEqual(try load(held).rigPeople(at: 0)[1].faceWeights, people[1].faceWeights)
+
+        for change: [String: Any] in [
+            ["archiveDigest": Data(repeating: 0, count: 32)], ["generation": UUID().uuidString],
+            ["samples": Data([15, 0, 0, 0, 3, 0, 0, 0, 0, 0])], ["samples": Data()],
+            ["pairedFrameCount": 0], ["version": 2],
+        ]
+        {
+            XCTAssertThrowsError(try load(good.merging(change) { _, new in new }))
+        }
     }
 
     func testArchivePeopleCapacityDependsOnFormatAndHeader() throws

@@ -55,8 +55,18 @@ public struct CoMotionArchiveReader: Sendable
     {
         case indexed(RigMotionArchiveReader)
         case tracked(RigMotionArchive, RigMotionTracks)
+
+        func frame(_ index: Int) throws -> RigMotionFrame
+        {
+            switch self
+            {
+                case let .indexed(reader): return try reader.frame(at: index)
+                case let .tracked(archive, _): return archive.frames[index]
+            }
+        }
     }
     private let rigFrames: RigFrames?
+    private let faceTrack: CoMotionFaceTrack?
 
     public var tracks: RigMotionTracks?
     {
@@ -69,7 +79,7 @@ public struct CoMotionArchiveReader: Sendable
         TimeInterval(frameCount) / TimeInterval(metadata.encodedFrameRate)
     }
 
-    public init(directoryURL: URL, includeTracks: Bool = false) throws
+    public init(directoryURL: URL, includeTracks: Bool = false, includeFace: Bool = false) throws
     {
         let archiveURL = directoryURL.appending(path: Self.archiveFileName)
         var isDirectory: ObjCBool = false
@@ -81,10 +91,10 @@ public struct CoMotionArchiveReader: Sendable
         {
             throw CoMotionArchiveReaderError.missingArchive(Self.archiveFileName)
         }
-        try self.init(archiveURL: archiveURL, includeTracks: includeTracks)
+        try self.init(archiveURL: archiveURL, includeTracks: includeTracks, includeFace: includeFace)
     }
 
-    public init(archiveURL: URL, includeTracks: Bool = false) throws
+    public init(archiveURL: URL, includeTracks: Bool = false, includeFace: Bool = false) throws
     {
         let file = archiveURL.resolvingSymlinksInPath()
         let properties = try file.resourceValues(forKeys: [.fileSizeKey])
@@ -92,15 +102,17 @@ public struct CoMotionArchiveReader: Sendable
         else { throw CoMotionArchiveReaderError.exceedsSizeLimit }
         let companion = includeTracks && file.lastPathComponent == Self.archiveFileName
             ? file.deletingLastPathComponent().appending(path: RigMotionTracks.fileName) : nil
-        try self.init(data: Data(contentsOf: file, options: .mappedIfSafe), companion: companion)
+        let faceFile = includeFace && file.lastPathComponent == Self.archiveFileName
+            ? file.deletingLastPathComponent().appending(path: "face-track.plist") : nil
+        try self.init(data: Data(contentsOf: file, options: .mappedIfSafe), companion: companion, faceFile: faceFile)
     }
 
     public init(data: Data) throws
     {
-        try self.init(data: data, companion: nil)
+        try self.init(data: data, companion: nil, faceFile: nil)
     }
 
-    private init(data: Data, companion: URL?) throws
+    private init(data: Data, companion: URL?, faceFile: URL?) throws
     {
         guard data.count <= CoMotionArchiveFormat.maximumArchiveByteCount else
         {
@@ -152,6 +164,14 @@ public struct CoMotionArchiveReader: Sendable
                     case .exceedsSizeLimit: throw CoMotionArchiveReaderError.exceedsSizeLimit
                 }
             }
+            if let faceFile, let size = try Self.companionSize(faceFile), let rigFrames
+            {
+                faceTrack = try CoMotionFaceTrack(file: faceFile, size: size, poses: data, metadata: metadata, count: frameCount) { frame in
+                    guard case let .available(people) = try rigFrames.frame(frame).status else { return 0 }
+                    return people.count
+                }
+            }
+            else { faceTrack = nil }
             self.data = Data()
             frameOffsets = []
             formatVersion = version
@@ -159,6 +179,7 @@ public struct CoMotionArchiveReader: Sendable
             return
         }
         rigFrames = nil
+        faceTrack = nil
         guard version == CoMotionArchiveFormat.formatVersion else
         {
             throw CoMotionArchiveReaderError.invalidHeader("format version changed")
@@ -386,7 +407,7 @@ public struct CoMotionArchiveReader: Sendable
         {
             let properties = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
             guard properties.isRegularFile == true, let size = properties.fileSize
-            else { throw CoMotionArchiveReaderError.invalidHeader("Expected a regular tracks.bin file.") }
+            else { throw CoMotionArchiveReaderError.invalidHeader("Expected a regular \(url.lastPathComponent) file.") }
             return size
         }
         catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile
@@ -399,17 +420,17 @@ public struct CoMotionArchiveReader: Sendable
     public func rigPeople(at frameIndex: Int) throws -> [CoMotionRigPerson]
     {
         guard (0 ..< frameCount).contains(frameIndex) else { throw CoMotionArchiveReaderError.frameOutOfRange(frameIndex) }
-        let frame: RigMotionFrame
-        switch rigFrames
+        guard let rigFrames else
         {
-            case let .indexed(reader): frame = try reader.frame(at: frameIndex)
-            case let .tracked(archive, _): frame = archive.frames[frameIndex]
-            case nil:
-                guard case let .available(people) = try frameAtIndex(frameIndex).status else { return [] }
-                return people.map(\.rigPerson)
+            guard case let .available(people) = try frameAtIndex(frameIndex).status else { return [] }
+            return people.map(\.rigPerson)
         }
-        guard case let .available(people) = frame.status else { return [] }
-        return people.map { CoMotionRigPerson(confidence: $0.confidence, skinningTransforms: $0.skinningTransforms, translation: $0.translation) }
+        guard case let .available(people) = try rigFrames.frame(frameIndex).status else { return [] }
+        let face = faceTrack?.sample(frameIndex)
+        return people.enumerated().map { index, person in
+            CoMotionRigPerson(confidence: person.confidence, skinningTransforms: person.skinningTransforms,
+                              translation: person.translation, faceWeights: index == face?.person ? face?.weights : nil)
+        }
     }
 
     public func frameAtIndex(_ frameIndex: Int) throws -> CoMotionFrame

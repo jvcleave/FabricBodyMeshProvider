@@ -17,6 +17,7 @@ struct CharacterModelImport: Sendable
         let visibilityGroupPath: String?
         let geometry: USDZMesh
         let regions: CharacterRegionTopology?
+        let faceOffsets: [SIMD3<Float>]?
         let skin: USDZMeshSkin
         let material: USDZMaterial
         let isDoubleSided: Bool
@@ -116,6 +117,7 @@ struct CharacterModelImport: Sendable
                     visibilityGroupPath: visibilityGroupPath,
                     geometry: part.geometry,
                     regions: regions,
+                    faceOffsets: node.sourcePath == "/Human/body" ? try CharacterFaceTargets.offsets(part.geometry, skin: skin) : nil,
                     skin: skin,
                     material: material,
                     isDoubleSided: part.isDoubleSided

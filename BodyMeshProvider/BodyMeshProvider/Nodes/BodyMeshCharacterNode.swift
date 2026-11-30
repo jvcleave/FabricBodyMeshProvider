@@ -403,7 +403,7 @@ public class BodyMeshCharacterNode: ObjectNode<Object>
         clearPose()
         publishMotionMetadata()
         guard let url = request.url, url.scheme != nil else { return }
-        let archive = try BodyMeshProviderResources.motionArchive(url)
+        let archive = try BodyMeshProviderResources.motionArchive(url, includeFace: true)
         guard sourceRequest.withLock({ $0.archiveRevision == request.revision }) else { return }
         self.archive = archive
         publishMotionMetadata(frameRate: archive.metadata.encodedFrameRate, frameCount: archive.frameCount, sourceSize: archive.metadata.sourceSize)

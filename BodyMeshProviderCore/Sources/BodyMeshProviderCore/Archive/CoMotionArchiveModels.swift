@@ -40,12 +40,14 @@ public struct CoMotionRigPerson: Sendable
     public let confidence: Float
     public let skinningTransforms: [Float]
     public let translation: SIMD3<Float>
+    public let faceWeights: SIMD3<Float>?
 
-    public init(confidence: Float, skinningTransforms: [Float], translation: SIMD3<Float>)
+    public init(confidence: Float, skinningTransforms: [Float], translation: SIMD3<Float>, faceWeights: SIMD3<Float>? = nil)
     {
         self.confidence = confidence
         self.skinningTransforms = skinningTransforms
         self.translation = translation
+        self.faceWeights = faceWeights
     }
 }
 

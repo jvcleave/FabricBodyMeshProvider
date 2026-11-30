@@ -92,7 +92,7 @@ enum BodyMeshProviderResources
         return relativeURL
     }
 
-    static func motionArchive(_ url: URL, includeTracks: Bool = false) throws -> CoMotionArchiveReader
+    static func motionArchive(_ url: URL, includeTracks: Bool = false, includeFace: Bool = false) throws -> CoMotionArchiveReader
     {
         guard url.isFileURL else { throw BodyMeshProviderResourceError.invalidMotionArchiveURL }
         return try waitForSource {
@@ -100,14 +100,14 @@ enum BodyMeshProviderResources
             let properties = try fileURL.resourceValues(forKeys: [.isDirectoryKey, .isRegularFileKey])
             if properties.isDirectory == true
             {
-                let archive = try CoMotionArchiveReader(directoryURL: fileURL, includeTracks: includeTracks)
+                let archive = try CoMotionArchiveReader(directoryURL: fileURL, includeTracks: includeTracks, includeFace: includeFace)
                 let descriptor = try BodyMeshAssetDescriptor.loadIfPresent(directoryURL: fileURL)
                 try descriptor?.validate(archiveReader: archive)
                 return archive
             }
             guard properties.isRegularFile == true, url.pathExtension.lowercased() == "bin"
             else { throw BodyMeshProviderResourceError.invalidMotionArchiveURL }
-            return try CoMotionArchiveReader(archiveURL: fileURL, includeTracks: includeTracks)
+            return try CoMotionArchiveReader(archiveURL: fileURL, includeTracks: includeTracks, includeFace: includeFace)
         }
     }
 

@@ -15,6 +15,7 @@ public final class BodyMeshProviderPlugin: NSObject, FabricPlugin
             BodyMeshCharacterNode.self,
             BodyMeshIntrinsicCameraNode.self,
             CoMotionDataNode.self,
+            FaceControlsNode.self,
             BodyMeshViewNode.self,
             BodyMeshCharacterAssetNode.self,
             CharacterInspectorNode.self,

@@ -26,6 +26,14 @@ Add **Motion Data** from **Utility**, open **Settings → Choose Motion Recordin
 
 Playback follows graph time. Use **Loop** and **Playback Rate** on Motion Data, or connect a time source in seconds to **Time** for scrubbing or synchronization. A connected **Time** sets the playback position directly. Older graphs reopen their **Mocap Data** nodes as **Motion Data**.
 
+### Face Controls
+
+For a capture recorded with **Capture Face** enabled in MessCharacterCreator, keep `face-track.plist` beside its original `frames.bin`. Motion Data reads the recorded jaw opening and independent left and right blinks. Connect **Motion Frame** directly to **Performer** or **Performer Stage** for playback at recorded strength, or insert **Face Controls** from **Utility** to adjust it.
+
+**Jaw Strength** scales mouth opening. **Blink Strength** scales each eyelid's own measurement, preserving winks. Both start at **1×** and accept **0×–3×**. At **0×** that channel returns to the model's resting expression. The result stops at the fully authored expression. Both inlets can be published or driven by other Fabric nodes, including while paused.
+
+The face stays with its matched body when the stage sorts, filters, or casts people. Frames without a matched face use the resting expression. The plug-in supplies the three Faceunits 01 targets for **Default Human** and mapped characters using its HM08 body topology and UV layout, including **Otis**. Other body topologies play skeletal motion. The targets are by [Mika Suominen](https://www.makehumancommunity.org/assets/assetpacks/faceunits01.html), distributed under [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
+
 ### Performer
 
 For one character, connect **Motion Data → Motion Frame** to **Performer → Motion Frame**. Add a light for the character’s materials and choose a camera for the shot. Performer starts with Default Human. Its **Settings** lets you select another character or open a CoMotion archive directly. Use Motion Data for BVH clips.
@@ -85,6 +93,12 @@ For a geometry graph, connect the provider’s **Source Size** to **Body Mesh In
 ### Scenes that use your local exports
 
 The following graphs are included in [FabricScenes](FabricScenes). Place the named assets beside the graph or in the indicated subfolder. For the two BLACKPINK examples, the camera file is `BLACKPINK - 'How You Like That' DANCE PERFORMANCE VIDEO 04 - Mocap Scene.usdz`.
+
+#### Face Capture Strength sample
+
+[Face Capture Strength](FabricScenes/Face%20Capture%20Strength.fabric) loops seconds **6–11** of the supplied face capture on Default Human. In **Published**, try **Jaw Strength** at **1.5** and **Blink Strength** at **1**, or pause and move one slider. The stage uses the camera from the matching Mocap Scene USDZ.
+
+Place the original `frames.bin`, `face-track.plist`, and `Right Wing Watch - Kenneth Copeland healed viewers of the coronavirus through 02 - Mocap Scene.usdz` in `Face Capture Assets/` beside the graph. To try your own recording, choose it on Motion Data and select its matching source camera in Performer Stage Settings.
 
 #### BLACKPINK Tracked Duet sample
 

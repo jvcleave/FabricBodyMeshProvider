@@ -26,11 +26,20 @@ kernel void skinCharacterSurface(
     device float4 *positions [[buffer(3)]],
     device float4 *normals [[buffer(4)]],
     constant uint2 &layout [[buffer(5)]],
+    const device float3 *faceTargets [[buffer(6)]],
+    constant float3 &faceWeights [[buffer(7)]],
     uint vertexIndex [[thread_position_in_grid]])
 {
     if (vertexIndex >= layout.x) return;
 
     CharacterBindVertex bindVertex = bindVertices[vertexIndex];
+    if (any(faceWeights != 0.0f)) {
+        for (uint channel = 0; channel < 3; ++channel) {
+            uint offset = (channel * layout.x + vertexIndex) * 2;
+            bindVertex.position.xyz += faceWeights[channel] * faceTargets[offset];
+            bindVertex.normal.xyz += faceWeights[channel] * faceTargets[offset + 1];
+        }
+    }
     float4 position = 0.0f;
     float3 normal = 0.0f;
     uint start = vertexIndex * layout.y;

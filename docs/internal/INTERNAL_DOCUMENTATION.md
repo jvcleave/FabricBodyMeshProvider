@@ -23,6 +23,8 @@ See [SampleData](../../SampleData/README.md) for local test archives.
 
 ## Handoffs
 
+- [Recorded face playback](handoffs/creator-face-playback.md) covers the facial companion, HM08 target preparation, and strength verification.
+
 - [Compact rig motion](handoffs/compact-rig-motion.md) records v2/v3 reader and Editor rendering verification.
 
 Keep substantial Body Mesh Provider checkpoints in

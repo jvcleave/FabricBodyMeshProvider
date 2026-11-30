@@ -14,6 +14,17 @@ Port names match the labels in Fabric Editor. Start with the [plug-in guide](../
 
 For a compact recording with a matching `tracks.bin`, the **Motion Frame** dictionary includes `trackingVersion` with value `[1]`. Each `track:<decimal ID>` key maps to a two-element array containing the zero-based pose index in this frame and a detection-match flag (0 or 1). The key preserves the full 64-bit track ID.
 
+When a compact frame has a matched recorded face, `faceSample` contains the zero-based pose index, jaw opening, left blink, and right blink. The three weights range from 0 to 1. A frame without a paired face omits the field.
+
+## Face Controls
+
+| Port | Direction | Fabric type | Default | Description |
+| --- | --- | --- | --- | --- |
+| `Motion Frame` | Input | `Dictionary of Array of Float` | Connect Motion Data | Accepts the full motion frame. |
+| `Jaw Strength` | Input | `Float` | `1` (range `0...3`) | Multiplies the recorded jaw weight. |
+| `Blink Strength` | Input | `Float` | `1` (range `0...3`) | Multiplies each recorded eyelid weight independently. |
+| `Motion Frame` | Output | `Dictionary of Array of Float` | — | Carries the same poses, identity, and timing, with adjusted facial weights clamped to 0–1. Body-only and BVH frames pass through. |
+
 ## Performer
 
 | Port | Direction | Fabric type | Default or requirement | Description |
