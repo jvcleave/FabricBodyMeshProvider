@@ -8,12 +8,18 @@ public final class BodyMeshViewCameraNode: BodyMeshIntrinsicCameraNode
     public override class var name: String { "Performer Stage Camera" }
     public override class var nodeDescription: String { "Frame motion playback using the capture eye from Performer Stage." }
 
+    private var motionFraming: StageMotionFraming?
     private var followsView = false
     private var authoredLens: (fieldOfView: Float, aspect: Float, near: Float, far: Float)?
 
     public override class func registerPorts(context: Context) -> [(name: String, port: Fabric.Port)]
     {
         [
+            (
+                "inputFraming",
+                ParameterPort(parameter: StringParameter("Framing", "Auto", ["Auto", "Frame All", "Follow Character"], .dropdown,
+                                                         "Frame the full BVH path or follow its character"))
+            ),
             (
                 "inputCameraLens",
                 NodePort<[String: Float]>(
@@ -31,6 +37,12 @@ public final class BodyMeshViewCameraNode: BodyMeshIntrinsicCameraNode
 
     override func updateProjection()
     {
+        if let motionFraming, let camera = object
+        {
+            let mode: ParameterPort<String> = port(named: "inputFraming")
+            motionFraming.apply(to: camera, aspect: viewportAspectRatio, follow: mode.value == "Follow Character")
+            return
+        }
         guard let lens = authoredLens, let camera = object else
         {
             super.updateProjection()
@@ -55,7 +67,12 @@ public final class BodyMeshViewCameraNode: BodyMeshIntrinsicCameraNode
         if lensPort.valueDidChange
         {
             authoredLens = nil
-            if let values = lensPort.value
+            motionFraming = nil
+            if let values = lensPort.value, values["creatorBVHVersion"] != nil
+            {
+                motionFraming = try StageMotionFraming(values: values)
+            }
+            else if let values = lensPort.value
             {
                 guard let fov = values["verticalFieldOfView"], fov > 0, fov < 180,
                       let aspect = values["aspectRatio"], aspect.isFinite, aspect > 0,
@@ -91,6 +108,12 @@ public final class BodyMeshViewCameraNode: BodyMeshIntrinsicCameraNode
             renderPassDescriptor: renderPassDescriptor,
             commandBuffer: commandBuffer
         )
+        if motionFraming != nil
+        {
+            updateProjection()
+            followsView = true
+            return
+        }
         if let viewTransform, object?.worldMatrix != viewTransform
         {
             object?.worldMatrix = viewTransform

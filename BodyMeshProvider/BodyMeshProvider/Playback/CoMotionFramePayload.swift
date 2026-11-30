@@ -9,7 +9,8 @@ struct CoMotionFramePayload
     let frameIndex: Int
     let frameCount: Int
     let frameRate: Float
-    let sourceSize: SIMD2<Float>
+    let sourceSize: SIMD2<Float>?
+    let bvh: CreatorBVHFrame?
     let people: [CoMotionRigPerson]
     let values: Values
 
@@ -18,13 +19,15 @@ struct CoMotionFramePayload
         self.frameIndex = frameIndex
         frameCount = archive.frameCount
         frameRate = archive.metadata.encodedFrameRate
-        sourceSize = archive.metadata.sourceSize
+        bvh = nil
+        let size = archive.metadata.sourceSize
+        sourceSize = size
 
         var fields: Values = [
             "frameIndex": [Float(frameIndex)],
             "frameCount": [Float(frameCount)],
             "frameRate": [frameRate],
-            "sourceSize": [sourceSize.x, sourceSize.y],
+            "sourceSize": [size.x, size.y],
         ]
         if archive.formatVersion == CoMotionArchiveFormat.rigFormatVersion
         {
@@ -50,6 +53,23 @@ struct CoMotionFramePayload
 
     init(values: Values) throws
     {
+        if values["creatorBVHVersion"] != nil
+        {
+            guard let index = Self.scalar("frameIndex", in: values).flatMap(Int.init(exactly:)),
+                  let count = Self.scalar("frameCount", in: values).flatMap(Int.init(exactly:)),
+                  (1...240_000).contains(count), (0..<count).contains(index),
+                  let rate = Self.scalar("frameRate", in: values), rate.isFinite, rate > 0
+            else { throw BodyMeshProviderResourceError.invalidMotionFrame }
+            bvh = try CreatorBVHFrame(values: values)
+            frameIndex = index
+            frameCount = count
+            frameRate = rate
+            sourceSize = nil
+            people = []
+            self.values = values
+            return
+        }
+        bvh = nil
         guard let index = Self.scalar("frameIndex", in: values).flatMap({ Int(exactly: $0) }),
               let count = Self.scalar("frameCount", in: values).flatMap({ Int(exactly: $0) }),
               count <= CoMotionArchiveFormat.maximumFrameCount, index >= 0, index < count,

@@ -58,6 +58,29 @@ final class CharacterModelSkinning
         layout = SIMD2(UInt32(vertices.count), UInt32(skin.influencesPerVertex))
     }
 
+    // These immutable bind buffers use shared storage. Read them once when
+    // a BVH first needs a framing envelope for this character.
+    func accumulateJointRadiiSquared(centers: [SIMD3<Float>], radii: inout [Float])
+    {
+        let vertices = bindVertices.contents().assumingMemoryBound(to: BindVertex.self)
+        let weights = influences.contents().assumingMemoryBound(to: Influence.self)
+        let perVertex = Int(layout.y)
+        for vertex in 0..<vertexCount
+        {
+            let point = vertices[vertex].position
+            let position = SIMD3(point.x, point.y, point.z)
+            for slot in 0..<perVertex
+            {
+                let influence = weights[vertex * perVertex + slot]
+                if influence.weight > 0
+                {
+                    let joint = Int(influence.joint)
+                    radii[joint] = max(radii[joint], simd_distance_squared(position, centers[joint]))
+                }
+            }
+        }
+    }
+
     static func makePipeline(device: MTLDevice) throws -> MTLComputePipelineState
     {
         let bundle = Bundle(for: BodyMeshProviderPlugin.self)

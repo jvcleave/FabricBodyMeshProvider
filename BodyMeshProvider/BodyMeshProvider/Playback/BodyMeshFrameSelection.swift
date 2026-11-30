@@ -25,6 +25,11 @@ struct BodyMeshFrameSelection: Equatable
 
     static func resolveFrameIndex(node: Node, graphTime: TimeInterval, archive: CoMotionArchiveReader) -> Int
     {
+        resolveFrameIndex(node: node, graphTime: graphTime, sample: archive.frameIndex)
+    }
+
+    static func resolveFrameIndex(node: Node, graphTime: TimeInterval, sample: (TimeInterval, Bool) -> Int) -> Int
+    {
         let inputTime: ParameterPort<Float> = node.port(named: "inputTime")
         let inputLoop: ParameterPort<Bool> = node.port(named: "inputLoop")
         let inputRate: ParameterPort<Float> = node.port(named: "inputPlaybackRate")
@@ -37,7 +42,7 @@ struct BodyMeshFrameSelection: Equatable
         {
             time = TimeInterval(inputTime.value ?? 0)
         }
-        return archive.frameIndex(time: time, loop: inputLoop.value ?? true)
+        return sample(time, inputLoop.value ?? true)
     }
 
     func select<Person>(_ people: [Person], confidence: KeyPath<Person, Float>) -> [Person]

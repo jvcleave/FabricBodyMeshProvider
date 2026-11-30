@@ -67,9 +67,9 @@ public class BodyMeshCharacterNode: ObjectNode<Object>
             (
                 "inputCoMotionFrame",
                 NodePort<CoMotionFramePayload.Values>(
-                    name: "Mocap Frame",
+                    name: "Motion Frame",
                     kind: .Inlet,
-                    description: "Shared motion frame from Mocap Data"
+                    description: "Shared motion frame from Motion Data"
                 )
             ),
         ]
@@ -275,14 +275,23 @@ public class BodyMeshCharacterNode: ObjectNode<Object>
                 requestedFrameIndex = selection.frameIndex
                 if selection != lastFrame
                 {
-                    let people: [CoMotionRigPerson]
-                    if let sharedFrame { people = sharedFrame.people }
-                    else if let archive { people = try archive.rigPeople(at: selection.frameIndex) }
-                    else { people = [] }
-                    let selected = selection.select(people, confidence: \.confidence)
-                    detectedBodies = people.count
-                    try importedCharacter?.prepare(selected)
-                    publishFrame(index: selection.frameIndex, detected: detectedBodies, output: importedCharacter == nil ? 0 : selected.count)
+                    if let bvh = sharedFrame?.bvh
+                    {
+                        detectedBodies = 1
+                        try importedCharacter?.prepare(bvh)
+                        publishFrame(index: selection.frameIndex, detected: 1, output: importedCharacter == nil ? 0 : 1)
+                    }
+                    else
+                    {
+                        let people: [CoMotionRigPerson]
+                        if let sharedFrame { people = sharedFrame.people }
+                        else if let archive { people = try archive.rigPeople(at: selection.frameIndex) }
+                        else { people = [] }
+                        let selected = selection.select(people, confidence: \.confidence)
+                        detectedBodies = people.count
+                        try importedCharacter?.prepare(selected)
+                        publishFrame(index: selection.frameIndex, detected: detectedBodies, output: importedCharacter == nil ? 0 : selected.count)
+                    }
                     lastFrame = selection
                 }
                 else

@@ -6,6 +6,7 @@ import simd
 struct CharacterModelImport: Sendable
 {
     let rig: CoMotionCharacterRig
+    let skeleton: USDZSkeleton
     let surfaces: [Surface]
     let images: [String: USDZImage]
     let inspectorTargets: [CharacterInspectorSettings.Target]
@@ -124,7 +125,7 @@ struct CharacterModelImport: Sendable
         guard surfaces.contains(where: { $0.sourcePath == "/Human/body" })
         else { throw CharacterModelError.rig }
 
-        return CharacterModelImport(rig: rig, surfaces: surfaces, images: model.images, inspectorTargets: inspectorTargets)
+        return CharacterModelImport(rig: rig, skeleton: skeleton, surfaces: surfaces, images: model.images, inspectorTargets: inspectorTargets)
     }
 }
 

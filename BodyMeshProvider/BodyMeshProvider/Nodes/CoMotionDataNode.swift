@@ -8,11 +8,11 @@ import os
 
 public final class CoMotionDataNode: Node
 {
-    public override class var name: String { "Mocap Data" }
+    public override class var name: String { "Motion Data" }
     public override class var nodeType: Node.NodeType { .Utility }
     public override class var nodeExecutionMode: Node.ExecutionMode { .Provider }
     public override class var nodeTimeMode: Node.TimeMode { .TimeBase }
-    public override class var nodeDescription: String { "Play a CoMotion archive as shared motion frames." }
+    public override class var nodeDescription: String { "Play a CoMotion recording or a Creator BVH take as shared motion frames." }
 
     private struct SourceRequest: Equatable, Sendable
     {
@@ -23,11 +23,16 @@ public final class CoMotionDataNode: Node
     // The editor updates the request. The graph owns the loaded archive and frame.
     private let sourceRequest: OSAllocatedUnfairLock<SourceRequest>
     private var attemptedSource: SourceRequest?
-    private var archive: CoMotionArchiveReader?
+    private var archive: MotionRecording?
     private var lastFrameIndex: Int?
 
     private var outputCoMotionFrame: NodePort<CoMotionFramePayload.Values> { port(named: "outputCoMotionFrame") }
     private var outputSourceSize: NodePort<SIMD2<Float>> { port(named: "outputSourceSize") }
+
+    public override func deriveSubtitle() -> String?
+    {
+        sourceRequest.withLock { $0.settings.motionArchiveURL?.lastPathComponent }
+    }
 
     public override var settings: (any NodeSettings)?
     {
@@ -40,9 +45,9 @@ public final class CoMotionDataNode: Node
             (
                 "outputCoMotionFrame",
                 NodePort<CoMotionFramePayload.Values>(
-                    name: "Mocap Frame",
+                    name: "Motion Frame",
                     kind: .Outlet,
-                    description: "Detections and pose parameters for the selected frame"
+                    description: "CoMotion detections or a Creator BVH joint pose for the selected frame"
                 )
             ),
             (
@@ -92,6 +97,7 @@ public final class CoMotionDataNode: Node
         {
             let settings = sourceRequest.withLock { $0.settings }
             let section = MotionArchiveSettingsSection(
+                acceptsBVH: true,
                 archiveURL: settings.resolvingArchive(relativeTo: graph?.fileReferenceBaseURL).motionArchiveURL,
                 storesAbsolutePath: settings.storeAbsoluteArchivePath == true,
                 selectArchive: { [weak self] url in
@@ -145,20 +151,20 @@ public final class CoMotionDataNode: Node
                 clearArchive()
                 if let url = request.settings.motionArchiveURL
                 {
-                    let loadedArchive = try BodyMeshProviderResources.motionArchive(url)
+                    let loadedArchive = try MotionRecording(url: url)
                     guard sourceRequest.withLock({ $0.revision == request.revision }) else { return }
                     archive = loadedArchive
-                    outputSourceSize.send(loadedArchive.metadata.sourceSize)
+                    outputSourceSize.send(loadedArchive.sourceSize)
                 }
             }
 
             guard let archive else { return }
-            let index = BodyMeshFrameSelection.resolveFrameIndex(node: self, graphTime: executionInfo.timing.time, archive: archive)
+            let index = BodyMeshFrameSelection.resolveFrameIndex(node: self, graphTime: executionInfo.timing.time, sample: archive.frameIndex)
             guard lastFrameIndex != index else { return }
             lastFrameIndex = index
-            let frame = try CoMotionFramePayload(frameIndex: index, archive: archive)
+            let values = try archive.values(frameIndex: index)
             guard sourceRequest.withLock({ $0.revision == request.revision }) else { return }
-            outputCoMotionFrame.send(frame.values)
+            outputCoMotionFrame.send(values)
         }
         catch
         {

@@ -1,5 +1,6 @@
 import BodyMeshProviderCore
 import Foundation
+import MessUSDZImportKit
 import Metal
 import MetalPerformanceShaders
 import Satin
@@ -36,6 +37,9 @@ final class CharacterModelRenderable
     let object: Object
     private let context: Context
     private let rig: CoMotionCharacterRig
+    private let skeleton: USDZSkeleton
+    private var skinRadii: [Float] = []
+    private var bvhRig: CharacterBVHRig?
     private var surfaces: [Surface]
     private let pipeline: MTLComputePipelineState
     private var pose: [Pose] = []
@@ -53,6 +57,7 @@ final class CharacterModelRenderable
     {
         self.context = context
         rig = model.rig
+        skeleton = model.skeleton
         object = Object(context: context, label: "Character Model")
         pipeline = try CharacterModelSkinning.makePipeline(device: context.device)
         surfaces = try model.surfaces.map { surface in
@@ -84,6 +89,33 @@ final class CharacterModelRenderable
             )
         }
         setPose(poses)
+    }
+
+    func binding(_ frame: CreatorBVHFrame) throws -> CharacterBVHRig
+    {
+        if let bvhRig, bvhRig.layout == frame.layout { return bvhRig }
+        if skinRadii.isEmpty
+        {
+            let centers = skeleton.joints.map { joint in
+                let center = joint.inverseBindTransform.inverse.columns.3
+                return SIMD3(center.x, center.y, center.z)
+            }
+            var squared = Array(repeating: Float(-1), count: centers.count)
+            for surface in surfaces
+            {
+                surface.skinning.accumulateJointRadiiSquared(centers: centers, radii: &squared)
+            }
+            skinRadii = squared.map { $0 < 0 ? -1 : sqrt($0) }
+        }
+        let rig = try CharacterBVHRig(layout: frame.layout, skeleton: skeleton, skinRadii: skinRadii)
+        bvhRig = rig
+        return rig
+    }
+
+    func prepare(_ frame: CreatorBVHFrame) throws
+    {
+        let rig = try binding(frame)
+        setPose([Pose(matrices: rig.palette(frame.sample), translation: .zero)])
     }
 
     func clear()

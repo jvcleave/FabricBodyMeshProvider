@@ -1,13 +1,13 @@
 import Foundation
 import simd
 
-/// The body animation written by Creator's Motion Clip Session exporter.
 public struct CreatorBVHError: LocalizedError, Sendable {
     public let errorDescription: String?
     public init(_ message: String) { errorDescription = message }
 }
 
-public final class CreatorBVHMotion: Sendable {
+/// The body animation written by Creator's Motion Clip Session exporter.
+public struct CreatorBVHMotion: Sendable {
     public let frameCount: Int
     public let frameInterval: Double
     /// Creator's last sample is held for one interval.
@@ -31,11 +31,13 @@ public final class CreatorBVHMotion: Sendable {
     public static func open(_ url: URL) throws -> CreatorBVHMotion {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        let info = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
+        guard url.isFileURL else { throw CreatorBVHError("Choose a local Creator BVH file.") }
+        let file = url.resolvingSymlinksInPath()
+        let info = try file.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
         guard info.isRegularFile == true, let size = info.fileSize, (1...maximumBytes).contains(size) else {
             throw CreatorBVHError("Choose a nonempty Creator BVH of 64 MiB or less.")
         }
-        return try CreatorBVHMotion(data: Data(contentsOf: url, options: .mappedIfSafe))
+        return try CreatorBVHMotion(data: Data(contentsOf: file, options: .mappedIfSafe))
     }
 
     private static let maximumBytes = 64 * 1024 * 1024

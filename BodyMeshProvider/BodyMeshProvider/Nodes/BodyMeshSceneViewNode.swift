@@ -36,7 +36,6 @@ public final class BodyMeshSceneViewNode: ObjectNode<Object>
     private var attemptedCameraURL: URL?
     private var attemptedCameraRevision: UInt64?
     private var sourceCamera: StageSourceCamera?
-    private var appliedCameraDistance: Float?
 
     private var characterDirectory: URL?
     private var characters: [CharacterSlot?] = []
@@ -127,7 +126,7 @@ public final class BodyMeshSceneViewNode: ObjectNode<Object>
             (
                 "inputCoMotionFrame",
                 NodePort<CoMotionFramePayload.Values>(
-                    name: "Mocap Frame", kind: .Inlet, description: "Detections and pose parameters from Mocap Data"
+                    name: "Motion Frame", kind: .Inlet, description: "Detections and pose parameters from Motion Data"
                 )
             ),
             (
@@ -145,7 +144,7 @@ public final class BodyMeshSceneViewNode: ObjectNode<Object>
             (
                 "outputCameraLens",
                 NodePort<[String: Float]>(
-                    name: "Camera Lens", kind: .Outlet, description: "Lens, clipping and pixel dimensions from the selected Source Camera USDZ"
+                    name: "Camera Lens", kind: .Outlet, description: "Authored CoMotion lens or full-clip and follow bounds for BVH framing"
                 )
             ),
             (
@@ -162,7 +161,6 @@ public final class BodyMeshSceneViewNode: ObjectNode<Object>
         attemptedCameraURL = nil
         attemptedCameraRevision = nil
         sourceCamera = nil
-        appliedCameraDistance = nil
         captureSpace.removeAll()
         characterDirectory = nil
         characters.removeAll()
@@ -216,32 +214,54 @@ public final class BodyMeshSceneViewNode: ObjectNode<Object>
                     sourceCamera = nil
                     cameraError = error
             }
-            let lens: NodePort<[String: Float]> = port(named: "outputCameraLens")
-            lens.send(sourceCamera?.lens)
         }
-        if cameraChanged || appliedCameraDistance != distance
-        {
-            // Creator rebases both the recorded bodies and the capture eye into its USD stage.
-            var placement = sourceCamera?.captureToStage ?? matrix_identity_float4x4
-            placement.columns.3.z += distance
-            captureSpace.localMatrix = placement
-            appliedCameraDistance = distance
-        }
+        let lens: NodePort<[String: Float]> = port(named: "outputCameraLens")
         let cameraTransform: NodePort<simd_float4x4> = port(named: "outputCameraTransform")
-        cameraTransform.send(captureSpace.worldMatrix)
-
         let loadError = prepareModels()
         selectModel()
         defer { updateBoundingBox() }
         do
         {
             try updateMotionFrame()
+            let bvh = motionFrame?.bvh
+            var placement = matrix_identity_float4x4
+            if bvh == nil
+            {
+                placement = sourceCamera?.captureToStage ?? matrix_identity_float4x4
+                placement.columns.3.z += distance
+            }
+            if captureSpace.localMatrix != placement { captureSpace.localMatrix = placement }
+            cameraTransform.send(captureSpace.worldMatrix)
+            if let bvh, let activeModel
+            {
+                // Frame both compatible slots so swapping characters never moves the camera.
+                let selected = try activeModel.binding(bvh)
+                var travel = selected.travel
+                var tracked = selected.tracked
+                for prepared in preparedModels.values
+                {
+                    guard case let .success(model) = prepared.renderable, model !== activeModel,
+                          let binding = try? model.binding(bvh) else { continue }
+                    travel = mergeBounds(travel, binding.travel)
+                    tracked = mergeBounds(tracked, binding.tracked)
+                }
+                let anchor = bvh.sample.anchor
+                tracked.min += anchor
+                tracked.max += anchor
+                lens.send(StageMotionFraming(travel: transformBounds(travel, captureSpace.worldMatrix),
+                                             tracked: transformBounds(tracked, captureSpace.worldMatrix)).values)
+            }
+            else
+            {
+                lens.send(bvh == nil ? sourceCamera?.lens : nil)
+            }
             if let activeModel, let motionFrame
             {
                 let selection = BodyMeshFrameSelection(node: self, frameIndex: motionFrame.frameIndex)
                 if lastSelection != selection
                 {
-                    try activeModel.prepare(selection.select(motionFrame.people, confidence: \.confidence))
+                    if let bvh { try activeModel.prepare(bvh) }
+                    else { try activeModel.prepare(selection.select(motionFrame.people, confidence: \.confidence)) }
                     lastSelection = selection
                 }
                 try activeModel.encode(commandBuffer: commandBuffer)
@@ -249,11 +269,12 @@ public final class BodyMeshSceneViewNode: ObjectNode<Object>
         }
         catch
         {
+            lens.send(nil)
             activeModel?.clear()
             lastSelection = nil
             throw FabricError(.execution(.failed), severity: .recoverable, message: error.localizedDescription, underlyingError: error)
         }
-        if let loadError = cameraError ?? loadError
+        if let loadError = (motionFrame?.bvh == nil ? cameraError : nil) ?? loadError
         {
             throw FabricError(
                 .execution(.failed), severity: .recoverable, message: loadError.localizedDescription, underlyingError: loadError

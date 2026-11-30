@@ -3,6 +3,7 @@ import UniformTypeIdentifiers
 
 struct MotionArchiveSettingsSection: View
 {
+    var acceptsBVH = false
     @State var archiveURL: URL?
     let storesAbsolutePath: Bool
     let selectArchive: (URL?) -> Void
@@ -12,16 +13,16 @@ struct MotionArchiveSettingsSection: View
 
     var body: some View
     {
-        Section("Motion Archive")
+        Section(acceptsBVH ? "Motion Recording" : "Motion Archive")
         {
             if let archiveURL { Text(archiveURL.lastPathComponent) }
-            Button("Choose Motion Archive", systemImage: "folder")
+            Button(acceptsBVH ? "Choose Motion Recording" : "Choose Motion Archive", systemImage: "folder")
             {
                 isChoosingArchive = true
             }
             if archiveURL != nil
             {
-                Button("Clear Motion Archive", systemImage: "xmark.circle")
+                Button(acceptsBVH ? "Clear Motion Recording" : "Clear Motion Archive", systemImage: "xmark.circle")
                 {
                     archiveURL = nil
                     selectArchive(nil)
@@ -35,7 +36,7 @@ struct MotionArchiveSettingsSection: View
                 .folder,
                 UTType(filenameExtension: "messcapture", conformingTo: .package) ?? .package,
                 UTType(filenameExtension: "bin") ?? .data,
-            ]
+            ] + (acceptsBVH ? [UTType(filenameExtension: "bvh") ?? .data] : [])
         ) { result in
             if case let .success(url) = result
             {
