@@ -8,6 +8,8 @@ enum BodyMeshProviderResourceError: LocalizedError
     case missingMeshConstants
     case invalidMotionArchiveURL
     case invalidMotionFrame
+    case invalidTrackID
+    case missingTracks
 
     var errorDescription: String?
     {
@@ -17,6 +19,10 @@ enum BodyMeshProviderResourceError: LocalizedError
                 return "CoMotionMeshConstants.bin is missing from the Body Mesh Provider plug-in."
             case .invalidMotionArchiveURL:
                 return "Choose a local CoMotion archive file or a folder containing frames.bin."
+            case .invalidTrackID:
+                return "Track ID must be an unsigned decimal number."
+            case .missingTracks:
+                return "Track ID requires a CoMotion recording with its matching tracks.bin."
             case .invalidMotionFrame:
                 return "The Motion Frame input does not contain a valid motion frame."
         }
@@ -86,26 +92,22 @@ enum BodyMeshProviderResources
         return relativeURL
     }
 
-    static func motionArchive(_ url: URL) throws -> CoMotionArchiveReader
+    static func motionArchive(_ url: URL, includeTracks: Bool = false) throws -> CoMotionArchiveReader
     {
         guard url.isFileURL else { throw BodyMeshProviderResourceError.invalidMotionArchiveURL }
         return try waitForSource {
             let fileURL = url.resolvingSymlinksInPath()
-            let properties = try fileURL.resourceValues(forKeys: [.isDirectoryKey, .isRegularFileKey, .fileSizeKey])
+            let properties = try fileURL.resourceValues(forKeys: [.isDirectoryKey, .isRegularFileKey])
             if properties.isDirectory == true
             {
-                let archive = try CoMotionArchiveReader(directoryURL: fileURL)
+                let archive = try CoMotionArchiveReader(directoryURL: fileURL, includeTracks: includeTracks)
                 let descriptor = try BodyMeshAssetDescriptor.loadIfPresent(directoryURL: fileURL)
                 try descriptor?.validate(archiveReader: archive)
                 return archive
             }
             guard properties.isRegularFile == true, url.pathExtension.lowercased() == "bin"
             else { throw BodyMeshProviderResourceError.invalidMotionArchiveURL }
-            if let size = properties.fileSize, size > CoMotionArchiveFormat.maximumArchiveByteCount
-            {
-                throw CoMotionArchiveReaderError.exceedsSizeLimit
-            }
-            return try CoMotionArchiveReader(data: Data(contentsOf: fileURL, options: .mappedIfSafe))
+            return try CoMotionArchiveReader(archiveURL: fileURL, includeTracks: includeTracks)
         }
     }
 

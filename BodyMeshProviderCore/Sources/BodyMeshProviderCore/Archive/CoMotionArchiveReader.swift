@@ -51,14 +51,25 @@ public struct CoMotionArchiveReader: Sendable
 
     private let data: Data
     private let frameOffsets: [Int]
-    private let rigReader: RigMotionArchiveReader?
+    private enum RigFrames: Sendable
+    {
+        case indexed(RigMotionArchiveReader)
+        case tracked(RigMotionArchive, RigMotionTracks)
+    }
+    private let rigFrames: RigFrames?
+
+    public var tracks: RigMotionTracks?
+    {
+        guard case let .tracked(_, tracks) = rigFrames else { return nil }
+        return tracks
+    }
 
     public var duration: TimeInterval
     {
         TimeInterval(frameCount) / TimeInterval(metadata.encodedFrameRate)
     }
 
-    public init(directoryURL: URL) throws
+    public init(directoryURL: URL, includeTracks: Bool = false) throws
     {
         let archiveURL = directoryURL.appending(path: Self.archiveFileName)
         var isDirectory: ObjCBool = false
@@ -70,10 +81,26 @@ public struct CoMotionArchiveReader: Sendable
         {
             throw CoMotionArchiveReaderError.missingArchive(Self.archiveFileName)
         }
-        try self.init(data: Data(contentsOf: archiveURL, options: .mappedIfSafe))
+        try self.init(archiveURL: archiveURL, includeTracks: includeTracks)
+    }
+
+    public init(archiveURL: URL, includeTracks: Bool = false) throws
+    {
+        let file = archiveURL.resolvingSymlinksInPath()
+        let properties = try file.resourceValues(forKeys: [.fileSizeKey])
+        guard let size = properties.fileSize, size <= CoMotionArchiveFormat.maximumArchiveByteCount
+        else { throw CoMotionArchiveReaderError.exceedsSizeLimit }
+        let companion = includeTracks && file.lastPathComponent == Self.archiveFileName
+            ? file.deletingLastPathComponent().appending(path: RigMotionTracks.fileName) : nil
+        try self.init(data: Data(contentsOf: file, options: .mappedIfSafe), companion: companion)
     }
 
     public init(data: Data) throws
+    {
+        try self.init(data: data, companion: nil)
+    }
+
+    private init(data: Data, companion: URL?) throws
     {
         guard data.count <= CoMotionArchiveFormat.maximumArchiveByteCount else
         {
@@ -88,10 +115,30 @@ public struct CoMotionArchiveReader: Sendable
         let version = try reader.readUInt32()
         if version == CoMotionArchiveFormat.rigFormatVersion
         {
-            let archive: RigMotionArchiveReader
             do
             {
-                archive = try RigMotionArchiveReader(data)
+                // CMData validates the companion digest, frame counts, pose order and IDs.
+                // Decode tracked poses once. Standalone archives retain the mapped random-access reader.
+                if let companion, let byteCount = try Self.companionSize(companion)
+                {
+                    let decoded = try RigMotionArchiveCodec.decode(data).archive
+                    guard byteCount <= RigMotionTracks.maximumByteCount(frameCount: decoded.count)
+                    else { throw CoMotionArchiveReaderError.invalidHeader("tracks.bin exceeds the limit for this recording.") }
+                    let trackData = try Data(contentsOf: companion, options: .mappedIfSafe)
+                    let tracks = try RigMotionTracks.decode(trackData, poseData: data, poses: decoded)
+                    rigFrames = .tracked(decoded, tracks)
+                    metadata = decoded.metadata
+                    frameCount = decoded.count
+                    failedFrameCount = decoded.failedFrameCount
+                }
+                else
+                {
+                    let archive = try RigMotionArchiveReader(data)
+                    rigFrames = .indexed(archive)
+                    metadata = archive.metadata
+                    frameCount = archive.count
+                    failedFrameCount = archive.failedFrameCount
+                }
             }
             catch let error as CoMotionArchiveCodecError
             {
@@ -105,17 +152,13 @@ public struct CoMotionArchiveReader: Sendable
                     case .exceedsSizeLimit: throw CoMotionArchiveReaderError.exceedsSizeLimit
                 }
             }
-            rigReader = archive
             self.data = Data()
             frameOffsets = []
-            formatVersion = archive.version
-            metadata = archive.metadata
-            frameCount = archive.count
-            failedFrameCount = archive.failedFrameCount
+            formatVersion = version
             payloadByteCount = data.count
             return
         }
-        rigReader = nil
+        rigFrames = nil
         guard version == CoMotionArchiveFormat.formatVersion else
         {
             throw CoMotionArchiveReaderError.invalidHeader("format version changed")
@@ -337,17 +380,36 @@ public struct CoMotionArchiveReader: Sendable
         frameOffsets = decodedFrameOffsets
     }
 
+    private static func companionSize(_ url: URL) throws -> Int?
+    {
+        do
+        {
+            let properties = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
+            guard properties.isRegularFile == true, let size = properties.fileSize
+            else { throw CoMotionArchiveReaderError.invalidHeader("Expected a regular tracks.bin file.") }
+            return size
+        }
+        catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile
+        {
+            return nil
+        }
+    }
+
     /// Legacy mesh data can also drive a mapped rig. Compact records never synthesize body shape.
     public func rigPeople(at frameIndex: Int) throws -> [CoMotionRigPerson]
     {
         guard (0 ..< frameCount).contains(frameIndex) else { throw CoMotionArchiveReaderError.frameOutOfRange(frameIndex) }
-        if let rigReader
+        let frame: RigMotionFrame
+        switch rigFrames
         {
-            guard case let .available(people) = try rigReader.frame(at: frameIndex).status else { return [] }
-            return people.map { CoMotionRigPerson(confidence: $0.confidence, skinningTransforms: $0.skinningTransforms, translation: $0.translation) }
+            case let .indexed(reader): frame = try reader.frame(at: frameIndex)
+            case let .tracked(archive, _): frame = archive.frames[frameIndex]
+            case nil:
+                guard case let .available(people) = try frameAtIndex(frameIndex).status else { return [] }
+                return people.map(\.rigPerson)
         }
-        guard case let .available(people) = try frameAtIndex(frameIndex).status else { return [] }
-        return people.map(\.rigPerson)
+        guard case let .available(people) = frame.status else { return [] }
+        return people.map { CoMotionRigPerson(confidence: $0.confidence, skinningTransforms: $0.skinningTransforms, translation: $0.translation) }
     }
 
     public func frameAtIndex(_ frameIndex: Int) throws -> CoMotionFrame

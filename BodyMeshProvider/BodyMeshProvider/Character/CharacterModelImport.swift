@@ -122,7 +122,7 @@ struct CharacterModelImport: Sendable
                 ))
             }
         }
-        guard surfaces.contains(where: { $0.sourcePath == "/Human/body" })
+        guard !surfaces.isEmpty
         else { throw CharacterModelError.rig }
 
         return CharacterModelImport(rig: rig, skeleton: skeleton, surfaces: surfaces, images: model.images, inspectorTargets: inspectorTargets)
@@ -140,7 +140,7 @@ enum CharacterModelError: LocalizedError
         switch self
         {
             case .rig:
-                return "The character requires a visible body and a version 1 mapped rig at /Human/Rig in Y-up meters."
+                return "The character requires a visible skinned mesh and a version 1 mapped rig at /Human/Rig in Y-up meters."
             case let .surface(path, reason):
                 return "\(path): \(reason)"
             case let .resources(reason):

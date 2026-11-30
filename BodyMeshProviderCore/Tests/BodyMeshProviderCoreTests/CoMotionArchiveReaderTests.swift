@@ -1,3 +1,5 @@
+import struct CMData.RigMotionTracks
+import enum CMData.RigMotionArchiveCodec
 import XCTest
 @testable import BodyMeshProviderCore
 
@@ -58,6 +60,34 @@ final class CoMotionArchiveReaderTests: XCTestCase
             XCTAssertThrowsError(try CoMotionArchiveReader(data: invalid))
         }
         XCTAssertThrowsError(try CoMotionArchiveReader(data: data.dropLast()))
+    }
+
+    func testTrackedRecordingUsesTheCompanionPairedWithTheExactPoseFile() throws
+    {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let poses = try makeCompactArchiveData(peopleCount: 2, capacity: 48)
+        let file = directory.appending(path: "frames.bin")
+        try poses.write(to: file)
+        XCTAssertNil(try CoMotionArchiveReader(archiveURL: file, includeTracks: true).tracks)
+
+        let tracks = try RigMotionTracks(captureID: UUID(), frames: [
+            [.init(id: UInt64.max, matchedDetection: false), .init(id: 9, matchedDetection: true)], [],
+        ], poses: RigMotionArchiveCodec.decode(poses).archive)
+        let sidecar = directory.appending(path: RigMotionTracks.fileName)
+        var encoded = try tracks.encode(poseData: poses)
+        try encoded.write(to: sidecar)
+        let reader = try CoMotionArchiveReader(directoryURL: directory, includeTracks: true)
+        XCTAssertEqual(reader.tracks, tracks)
+        XCTAssertTrue(try reader.rigPeople(at: 1).isEmpty)
+        XCTAssertEqual(try reader.rigPeople(at: 0).last?.translation.x, 2)
+
+        encoded[24] ^= 1
+        try encoded.write(to: sidecar)
+        XCTAssertThrowsError(try CoMotionArchiveReader(archiveURL: file, includeTracks: true))
+        XCTAssertNil(try CoMotionArchiveReader(archiveURL: file).tracks)
     }
 
     func testArchivePeopleCapacityDependsOnFormatAndHeader() throws

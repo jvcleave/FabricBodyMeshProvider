@@ -33,6 +33,15 @@ struct CoMotionFramePayload
         {
             people = try archive.rigPeople(at: frameIndex)
             fields["formatVersion"] = [Float(CoMotionArchiveFormat.rigFormatVersion)]
+            if let tracks = archive.tracks
+            {
+                fields["trackingVersion"] = [1]
+                for (index, track) in tracks.frames[frameIndex].enumerated()
+                {
+                    // Dictionary keys retain all 64 ID bits on Fabric's float-array port.
+                    fields["track:\(track.id)"] = [Float(index), track.matchedDetection ? 1 : 0]
+                }
+            }
         }
         else
         {
@@ -55,7 +64,7 @@ struct CoMotionFramePayload
     {
         if values["creatorBVHVersion"] != nil
         {
-            guard let index = Self.scalar("frameIndex", in: values).flatMap(Int.init(exactly:)),
+            guard values["trackingVersion"] == nil, let index = Self.scalar("frameIndex", in: values).flatMap(Int.init(exactly:)),
                   let count = Self.scalar("frameCount", in: values).flatMap(Int.init(exactly:)),
                   (1...240_000).contains(count), (0..<count).contains(index),
                   let rate = Self.scalar("frameRate", in: values), rate.isFinite, rate > 0
@@ -107,6 +116,20 @@ struct CoMotionFramePayload
             else { throw BodyMeshProviderResourceError.invalidMotionFrame }
         }
 
+        if let tracking = values["trackingVersion"]
+        {
+            guard tracking == [1], values["formatVersion"] != nil else { throw BodyMeshProviderResourceError.invalidMotionFrame }
+            var indices = Set<Int>()
+            for (key, entry) in values where key.hasPrefix("track:")
+            {
+                guard let id = UInt64(key.dropFirst(6)), key == "track:\(id)", entry.count == 2,
+                      let index = Int(exactly: entry[0]), confidence.indices.contains(index),
+                      entry[1] == 0 || entry[1] == 1, indices.insert(index).inserted
+                else { throw BodyMeshProviderResourceError.invalidMotionFrame }
+            }
+            guard indices.count == confidence.count else { throw BodyMeshProviderResourceError.invalidMotionFrame }
+        }
+
         frameIndex = index
         frameCount = count
         frameRate = rate
@@ -120,6 +143,17 @@ struct CoMotionFramePayload
             )
         }
         self.values = values
+    }
+
+    func people(forTrackID text: String) throws -> [CoMotionRigPerson]
+    {
+        guard let id = UInt64(text) else { throw BodyMeshProviderResourceError.invalidTrackID }
+        guard values["trackingVersion"] == [1] else
+        {
+            throw BodyMeshProviderResourceError.missingTracks
+        }
+        guard let entry = values["track:\(id)"] else { return [] }
+        return [people[Int(entry[0])]]
     }
 
     private static func scalar(_ name: String, in values: Values) -> Float?

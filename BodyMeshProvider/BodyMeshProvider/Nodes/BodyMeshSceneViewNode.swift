@@ -124,6 +124,12 @@ public final class BodyMeshSceneViewNode: ObjectNode<Object>
                 ParameterPort(parameter: IntParameter("Character Index", 0, 0, 1, .inputfield, "Index of the model to draw"))
             ),
             (
+                "inputTrackID",
+                ParameterPort(parameter: StringParameter(
+                    "Track ID", "", .inputfield, "Draw the selected CoMotion track. Leave empty to draw the group."
+                ))
+            ),
+            (
                 "inputCoMotionFrame",
                 NodePort<CoMotionFramePayload.Values>(
                     name: "Motion Frame", kind: .Inlet, description: "Detections and pose parameters from Motion Data"
@@ -258,10 +264,16 @@ public final class BodyMeshSceneViewNode: ObjectNode<Object>
             if let activeModel, let motionFrame
             {
                 let selection = BodyMeshFrameSelection(node: self, frameIndex: motionFrame.frameIndex)
-                if lastSelection != selection
+                let trackPort: ParameterPort<String> = port(named: "inputTrackID")
+                if lastSelection != selection || trackPort.valueDidChange
                 {
-                    if let bvh { try activeModel.prepare(bvh) }
-                    else { try activeModel.prepare(selection.select(motionFrame.people, confidence: \.confidence)) }
+                    let trackID = trackPort.value?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                    if let bvh, trackID.isEmpty { try activeModel.prepare(bvh) }
+                    else
+                    {
+                        let people = trackID.isEmpty ? motionFrame.people : try motionFrame.people(forTrackID: trackID)
+                        try activeModel.prepare(selection.select(people, confidence: \.confidence))
+                    }
                     lastSelection = selection
                 }
                 try activeModel.encode(commandBuffer: commandBuffer)

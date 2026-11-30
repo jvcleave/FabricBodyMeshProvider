@@ -15,7 +15,7 @@ enum MotionRecording
         }
         else
         {
-            self = .coMotion(try BodyMeshProviderResources.motionArchive(url))
+            self = .coMotion(try BodyMeshProviderResources.motionArchive(url, includeTracks: true))
         }
     }
 
