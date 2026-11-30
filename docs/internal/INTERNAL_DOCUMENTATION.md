@@ -1,7 +1,8 @@
 # Internal Documentation
 
-Start with the [README](../../README.md) for setup, sample scenes, and port
-reference. Follow [AGENTS.md](../../AGENTS.md) for engineering guidance.
+Start with the [README](../../README.md) for setup and sample scenes. The
+[node port reference](../../Documentation/NodePorts.md) lists inlet and outlet
+types and defaults. Follow [AGENTS.md](../../AGENTS.md) for engineering guidance.
 
 ## Implementation
 
