@@ -10,20 +10,32 @@ public struct CharacterInspectorSettings: NodeSettings
             case groupVisibility
             case materialVisibility
             case material
+            case regionMaterial
         }
 
         public let kind: Kind
         public let path: String
         public let label: String
+        public let regionID: String?
 
-        public init(kind: Kind, path: String, label: String)
+        public init(
+            kind: Kind,
+            path: String,
+            label: String,
+            regionID: String? = nil
+        )
         {
             self.kind = kind
             self.path = path
             self.label = label
+            self.regionID = regionID
         }
 
-        public var id: String { "\(kind.rawValue):\(path)" }
+        public var id: String
+        {
+            if kind == .regionMaterial, let regionID { return "\(kind.rawValue):\(path)#\(regionID)" }
+            return "\(kind.rawValue):\(path)"
+        }
 
         public var portName: String
         {
@@ -31,7 +43,7 @@ public struct CharacterInspectorSettings: NodeSettings
             {
                 case .meshVisibility, .groupVisibility: return "\(label) Visible"
                 case .materialVisibility: return "\(label) Material Visible"
-                case .material: return "\(label) Material"
+                case .material, .regionMaterial: return "\(label) Material"
             }
         }
     }

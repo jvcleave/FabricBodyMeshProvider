@@ -8,7 +8,8 @@ final class CharacterInspectorSettingsModel
 
     struct Section: Identifiable
     {
-        let id: Target.Kind
+        let kind: Target.Kind
+        var id: String { title }
         let title: String
         let rows: [Row]
     }
@@ -113,11 +114,28 @@ final class CharacterInspectorSettingsModel
             (.materialVisibility, "Material Visibility Inlets"),
             (.material, "Material Replacement Inlets"),
         ]
+        func row(for target: Target) -> Row
+        {
+            Row(
+                target: target,
+                isExposed: exposedIDs.contains(target.id),
+                isMissing: catalog != nil && !availableIDs.contains(target.id)
+            )
+        }
+
         sections = groups.compactMap { kind, title in
-            let rows = targets.filter { $0.kind == kind || (kind == .meshVisibility && $0.kind == .groupVisibility) }.map { target in
-                Row(target: target, isExposed: exposedIDs.contains(target.id), isMissing: catalog != nil && !availableIDs.contains(target.id))
-            }
-            return rows.isEmpty ? nil : Section(id: kind, title: title, rows: rows)
+            let rows = targets.filter { $0.kind == kind || (kind == .meshVisibility && $0.kind == .groupVisibility) }.map(row)
+            return rows.isEmpty ? nil : Section(kind: kind, title: title, rows: rows)
+        }
+        let regionsByMesh = Dictionary(grouping: targets.filter { $0.kind == .regionMaterial }, by: \.path)
+        for (path, regions) in regionsByMesh.sorted(by: { $0.key < $1.key })
+        {
+            let sorted = regions.sorted { $0.label.localizedStandardCompare($1.label) == .orderedAscending }
+            sections.append(Section(
+                kind: .regionMaterial,
+                title: "Material Regions · " + path,
+                rows: sorted.map(row)
+            ))
         }
     }
 }
@@ -134,7 +152,7 @@ struct CharacterInspectorSettingsView: View
             ForEach(model.sections) { section in
                 Section(section.title)
                 {
-                    if section.id == .meshVisibility, model.hasNervesGroup
+                    if section.kind == .meshVisibility, model.hasNervesGroup
                     {
                         Toggle("Group Nerves", isOn: Binding(get: { model.groupNerves }, set: model.setGroupNerves))
                     }
@@ -143,8 +161,8 @@ struct CharacterInspectorSettingsView: View
                         {
                             VStack(alignment: .leading)
                             {
-                                Text(row.target.portName)
-                                Text(row.target.path).font(.caption).foregroundStyle(.secondary)
+                                Text(section.kind == .regionMaterial ? row.target.label : row.target.portName)
+                                Text(row.target.regionID ?? row.target.path).font(.caption).foregroundStyle(.secondary)
                                 if row.isMissing { Text("Unavailable on this character").font(.caption).foregroundStyle(.secondary) }
                             }
                         }

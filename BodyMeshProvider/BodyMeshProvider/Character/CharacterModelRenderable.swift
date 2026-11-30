@@ -14,6 +14,8 @@ final class CharacterModelRenderable
         let visibilityGroupPath: String?
         let materialPath: String
         let skinning: CharacterModelSkinning
+        let regions: CharacterRegionTopology?
+        var drawRanges: [CharacterRegionTopology.DrawRange] = []
         let topology: CharacterModelGeometry.Topology
         let material: Material
         let isDoubleSided: Bool
@@ -21,20 +23,20 @@ final class CharacterModelRenderable
 
     private struct SurfaceInstance
     {
-        let mesh: Mesh
+        var mesh: Mesh
         let geometry: CharacterModelGeometry
     }
 
     private struct Body
     {
         let object: Object
-        let surfaces: [SurfaceInstance]
+        var surfaces: [SurfaceInstance]
     }
 
     let object: Object
     private let context: Context
     private let rig: CoMotionCharacterRig
-    private let surfaces: [Surface]
+    private var surfaces: [Surface]
     private let pipeline: MTLComputePipelineState
     private var pose: [Pose] = []
     private var poseCompletion: OSAllocatedUnfairLock<Bool>?
@@ -59,6 +61,7 @@ final class CharacterModelRenderable
                 visibilityGroupPath: surface.visibilityGroupPath,
                 materialPath: surface.material.path,
                 skinning: CharacterModelSkinning(device: context.device, skin: surface.skin),
+                regions: surface.regions,
                 topology: CharacterModelGeometry.Topology(mesh: surface.geometry),
                 material: Self.makeMaterial(surface, model: model, context: context),
                 isDoubleSided: surface.isDoubleSided
@@ -92,17 +95,49 @@ final class CharacterModelRenderable
     func setOverrides(_ overrides: CharacterOverrides)
     {
         guard self.overrides != overrides else { return }
+        let previous = self.overrides
         self.overrides = overrides
-        for body in bodies
+        for index in surfaces.indices
         {
-            for (surface, instance) in zip(surfaces, body.surfaces)
+            var rebuildSubmeshes = false
+            if let regions = surfaces[index].regions
             {
-                let appearance = appearance(for: surface)
-                if instance.mesh.visible != appearance.visible { instance.mesh.visible = appearance.visible }
-                if instance.mesh.material !== appearance.material
+                let keys = regions.targets.map(\.id)
+                let oldIDs = Set(keys.filter { previous.regionMaterials[$0] != nil })
+                let newIDs = Set(keys.filter { overrides.regionMaterials[$0] != nil })
+                if oldIDs != newIDs
                 {
-                    instance.mesh.material = appearance.material
-                    instance.mesh.receiveShadow = appearance.material.lighting
+                    surfaces[index].drawRanges = regions.drawRanges(activeIDs: newIDs)
+                    rebuildSubmeshes = true
+                }
+                else if !newIDs.isEmpty
+                {
+                    let binding = surfaces[index].materialPath
+                    rebuildSubmeshes = previous.materials[binding] !== overrides.materials[binding]
+                        || newIDs.contains { previous.regionMaterials[$0] !== overrides.regionMaterials[$0] }
+                }
+            }
+            let surface = surfaces[index]
+            let appearance = appearance(for: surface)
+            for body in bodies.indices
+            {
+                let instance = bodies[body].surfaces[index]
+                if rebuildSubmeshes
+                {
+                    let mesh = makeMesh(surface, geometry: instance.geometry)
+                    let parent = bodies[body].object
+                    parent.remove(instance.mesh)
+                    parent.insert(mesh, at: index)
+                    bodies[body].surfaces[index].mesh = mesh
+                }
+                else
+                {
+                    if instance.mesh.visible != appearance.visible { instance.mesh.visible = appearance.visible }
+                    if surface.drawRanges.isEmpty, instance.mesh.material !== appearance.material
+                    {
+                        instance.mesh.material = appearance.material
+                        instance.mesh.receiveShadow = appearance.material.lighting
+                    }
                 }
             }
         }
@@ -223,17 +258,41 @@ final class CharacterModelRenderable
         let instances = surfaces.enumerated().map { surfaceIndex, surface in
             let geometry = CharacterModelGeometry(context: context, topology: surface.topology)
             geometry.apply(body.outputs[surfaceIndex], bounds: body.bounds[surfaceIndex])
-            let appearance = appearance(for: surface)
-            let mesh = Mesh(context: context, label: surface.sourcePath, geometry: geometry, material: appearance.material, visible: appearance.visible)
-            mesh.doubleSided = surface.isDoubleSided
-            mesh.cullMode = surface.isDoubleSided ? .none : .back
-            mesh.castShadow = true
-            mesh.receiveShadow = appearance.material.lighting
+            let mesh = makeMesh(surface, geometry: geometry)
             instance.add(mesh)
             return SurfaceInstance(mesh: mesh, geometry: geometry)
         }
         object.add(instance)
         return Body(object: instance, surfaces: instances)
+    }
+
+    private func makeMesh(_ surface: Surface, geometry: CharacterModelGeometry) -> Mesh
+    {
+        let appearance = appearance(for: surface)
+        let mesh = Mesh(
+            context: context,
+            label: surface.sourcePath,
+            geometry: geometry,
+            material: surface.drawRanges.isEmpty ? appearance.material : nil,
+            visible: appearance.visible
+        )
+        mesh.doubleSided = surface.isDoubleSided
+        mesh.cullMode = surface.isDoubleSided ? .none : .back
+        mesh.castShadow = true
+        mesh.receiveShadow = surface.drawRanges.isEmpty && appearance.material.lighting
+        for range in surface.drawRanges
+        {
+            let material = range.targetID.flatMap { overrides.regionMaterials[$0] } ?? appearance.material
+            let submesh = Submesh(
+                context: context,
+                label: range.targetID ?? surface.materialPath,
+                elementBuffer: range.elements,
+                material: material
+            )
+            mesh.addSubmesh(submesh)
+            if material.lighting { mesh.receiveShadow = true }
+        }
+        return mesh
     }
 
     private static func makeMaterial(

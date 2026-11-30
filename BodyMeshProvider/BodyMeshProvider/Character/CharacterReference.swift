@@ -8,6 +8,7 @@ struct CharacterOverrides: Equatable
     var meshVisibility: [String: Bool] = [:]
     var materialVisibility: [String: Bool] = [:]
     var materials: [String: Material] = [:]
+    var regionMaterials: [String: Material] = [:]
 }
 
 /// The Character wire carries either a plain file reference or an inspected
@@ -21,6 +22,7 @@ struct CharacterReference
         static let meshVisibility = "meshVisibility"
         static let materialVisibility = "materialVisibility"
         static let materials = "materials"
+        static let regionMaterials = "regionMaterials"
     }
 
     let file: String
@@ -39,6 +41,7 @@ struct CharacterReference
                       let groupVisibility = [String: Bool].fromPortValue(fields[Key.groupVisibility] ?? .Dictionary([:])),
                       let meshVisibility = [String: Bool].fromPortValue(fields[Key.meshVisibility] ?? .Dictionary([:])),
                       let materialVisibility = [String: Bool].fromPortValue(fields[Key.materialVisibility] ?? .Dictionary([:])),
+                      let regionMaterials = [String: Material].fromPortValue(fields[Key.regionMaterials] ?? .Dictionary([:])),
                       let materials = [String: Material].fromPortValue(fields[Key.materials] ?? .Dictionary([:]))
                 else { throw CharacterModelError.resources("The Character input has invalid overrides.") }
                 self.file = file
@@ -46,7 +49,8 @@ struct CharacterReference
                     groupVisibility: groupVisibility,
                     meshVisibility: meshVisibility,
                     materialVisibility: materialVisibility,
-                    materials: materials
+                    materials: materials,
+                    regionMaterials: regionMaterials
                 )
             default:
                 throw CharacterModelError.resources("Connect a Character output or supply a mapped Creator USDZ file reference.")
@@ -69,6 +73,7 @@ struct CharacterReference
             Key.meshVisibility: overrides.meshVisibility.toPortValue(),
             Key.materialVisibility: overrides.materialVisibility.toPortValue(),
             Key.materials: overrides.materials.toPortValue(),
+            Key.regionMaterials: overrides.regionMaterials.toPortValue(),
         ])
     }
 }

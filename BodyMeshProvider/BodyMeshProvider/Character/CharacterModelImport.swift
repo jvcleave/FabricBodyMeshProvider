@@ -15,6 +15,7 @@ struct CharacterModelImport: Sendable
         let sourcePath: String
         let visibilityGroupPath: String?
         let geometry: USDZMesh
+        let regions: CharacterRegionTopology?
         let skin: USDZMeshSkin
         let material: USDZMaterial
         let isDoubleSided: Bool
@@ -107,10 +108,13 @@ struct CharacterModelImport: Sendable
                     inspectorTargets.append(.init(kind: .material, path: materialPath, label: label))
                     inspectorTargets.append(.init(kind: .materialVisibility, path: materialPath, label: label))
                 }
+                let regions = CharacterRegionTopology(part: part, meshPath: node.sourcePath)
+                if let regions { inspectorTargets.append(contentsOf: regions.targets) }
                 surfaces.append(Surface(
                     sourcePath: node.sourcePath,
                     visibilityGroupPath: visibilityGroupPath,
                     geometry: part.geometry,
+                    regions: regions,
                     skin: skin,
                     material: material,
                     isDoubleSided: part.isDoubleSided

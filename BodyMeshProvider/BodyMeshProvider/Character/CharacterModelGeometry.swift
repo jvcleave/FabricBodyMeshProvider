@@ -16,11 +16,16 @@ final class CharacterModelGeometry: Geometry
         {
             vertexCount = mesh.vertexCount
             texcoords = mesh.textureCoordinates.map { Float2BufferAttribute(defaultValue: .zero, data: $0) }
-            let indexData = mesh.triangleIndices.withUnsafeBytes { NSMutableData(data: Data($0)) }
-            elements = ElementBuffer(
+            elements = Self.makeElements(mesh.triangleIndices)
+        }
+
+        static func makeElements(_ indices: [UInt32]) -> ElementBuffer
+        {
+            let indexData = indices.withUnsafeBytes { NSMutableData(data: Data($0)) }
+            return ElementBuffer(
                 type: .uint32,
                 data: indexData.mutableBytes,
-                count: mesh.triangleIndices.count,
+                count: indices.count,
                 source: indexData
             )
         }

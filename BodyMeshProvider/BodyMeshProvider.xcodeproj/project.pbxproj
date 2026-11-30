@@ -453,7 +453,7 @@
 			repositoryURL = "https://github.com/jvcleave/MessUSDZImportKIt.git";
 			requirement = {
 				kind = revision;
-				revision = bd7649db602c78ca91a4391bfd76f36ec58752a7;
+				revision = db1a84a1b41a3e14f913656ad58a2ec694872091;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

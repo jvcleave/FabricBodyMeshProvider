@@ -88,7 +88,7 @@ public final class CharacterInspectorNode: Node
             {
                 case .meshVisibility, .groupVisibility, .materialVisibility:
                     port = ParameterPort(parameter: BoolParameter(target.portName, true, .button, target.path))
-                case .material:
+                case .material, .regionMaterial:
                     port = NodePort<Satin.Material>(name: target.portName, kind: .Inlet, description: target.path)
             }
             addDynamicPort(port, name: target.id)
@@ -175,6 +175,8 @@ public final class CharacterInspectorNode: Node
                         if let visible = (control.port as? NodePort<Bool>)?.value { reference.overrides.groupVisibility[path] = visible }
                     case .materialVisibility:
                         if let visible = (control.port as? NodePort<Bool>)?.value { reference.overrides.materialVisibility[path] = visible }
+                    case .regionMaterial:
+                        if let material = (control.port as? NodePort<Satin.Material>)?.value { reference.overrides.regionMaterials[control.target.id] = material }
                     case .material:
                         if let material = (control.port as? NodePort<Satin.Material>)?.value { reference.overrides.materials[path] = material }
                 }

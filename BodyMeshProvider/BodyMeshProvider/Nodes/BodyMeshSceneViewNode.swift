@@ -2,6 +2,8 @@ import Fabric
 import Foundation
 import Metal
 import Satin
+import SwiftUI
+import os
 import simd
 
 public final class BodyMeshSceneViewNode: ObjectNode<Object>
@@ -29,6 +31,13 @@ public final class BodyMeshSceneViewNode: ObjectNode<Object>
         return root
     }()
 
+    // The editor publishes a selection. Only the graph evaluation thread loads and applies it.
+    private let cameraSettings = OSAllocatedUnfairLock(initialState: (value: PerformerStageSettings(), revision: UInt64(0)))
+    private var attemptedCameraURL: URL?
+    private var attemptedCameraRevision: UInt64?
+    private var sourceCamera: StageSourceCamera?
+    private var appliedCameraDistance: Float?
+
     private var characterDirectory: URL?
     private var characters: [CharacterSlot?] = []
     private var preparedModels: [URL: PreparedModel] = [:]
@@ -39,6 +48,61 @@ public final class BodyMeshSceneViewNode: ObjectNode<Object>
     private var boundingBox: Mesh?
 
     public override var object: Object? { sceneObject }
+
+    public required init(context: Context)
+    {
+        super.init(context: context)
+    }
+
+    public required init(from decoder: Decoder) throws
+    {
+        let saved = try PerformerStageSettings(from: decoder)
+        cameraSettings.withLock { $0.value = saved }
+        try super.init(from: decoder)
+    }
+
+    public override var settings: (any NodeSettings)?
+    {
+        cameraSettings.withLock { $0.value }.forSaving(relativeTo: graph?.fileReferenceBaseURL)
+    }
+
+    public override func apply(_ settings: any NodeSettings)
+    {
+        guard let saved = settings as? PerformerStageSettings else { return }
+        cameraSettings.withLock {
+            $0.value = saved
+            $0.revision &+= 1
+        }
+        markDirty()
+    }
+
+    public override func providesSettingsView() -> Bool { true }
+    public override var settingsSize: SettingsViewSize { .Medium }
+
+    public override func settingsView() -> AnyView
+    {
+        performOnMainSync {
+            let directory = graph?.fileReferenceBaseURL
+            let saved = cameraSettings.withLock { $0.value }
+            return AnyView(PerformerStageSettingsView(
+                cameraURL: saved.resolvedURL(relativeTo: directory),
+                storesAbsolutePath: saved.storeAbsoluteCameraPath == true,
+                selectCamera: { [weak self] url in
+                    guard let self else { return }
+                    var saved = cameraSettings.withLock { $0.value }
+                    saved.sourceCameraUSDZ = url
+                    setSettings(saved.forSaving(relativeTo: graph?.fileReferenceBaseURL))
+                },
+                setPathStorage: { [weak self] absolute in
+                    guard let self else { return }
+                    var saved = cameraSettings.withLock { $0.value }
+                    saved.sourceCameraUSDZ = saved.resolvedURL(relativeTo: graph?.fileReferenceBaseURL)
+                    saved.storeAbsoluteCameraPath = absolute
+                    setSettings(saved.forSaving(relativeTo: graph?.fileReferenceBaseURL))
+                }
+            ))
+        }
+    }
 
     public override class func registerPorts(context: Context) -> [(name: String, port: Fabric.Port)]
     {
@@ -79,6 +143,12 @@ public final class BodyMeshSceneViewNode: ObjectNode<Object>
                 ))
             ),
             (
+                "outputCameraLens",
+                NodePort<[String: Float]>(
+                    name: "Camera Lens", kind: .Outlet, description: "Lens, clipping and pixel dimensions from the selected Source Camera USDZ"
+                )
+            ),
+            (
                 "outputCameraTransform",
                 NodePort<simd_float4x4>(
                     name: "Camera Transform", kind: .Outlet, description: "World transform of the capture eye"
@@ -89,6 +159,10 @@ public final class BodyMeshSceneViewNode: ObjectNode<Object>
 
     public override func stopExecution(renderer: GraphRenderer) throws
     {
+        attemptedCameraURL = nil
+        attemptedCameraRevision = nil
+        sourceCamera = nil
+        appliedCameraDistance = nil
         captureSpace.removeAll()
         characterDirectory = nil
         characters.removeAll()
@@ -125,7 +199,34 @@ public final class BodyMeshSceneViewNode: ObjectNode<Object>
             )
         }
         _ = evaluate(object: sceneObject, atTime: executionInfo.timing.time)
-        if captureSpace.position.z != distance { captureSpace.position = SIMD3(0, 0, distance) }
+        let request = cameraSettings.withLock { $0 }
+        let url = request.value.resolvedURL(relativeTo: graph?.fileReferenceBaseURL)
+        var cameraError: Error?
+        let cameraChanged = url != attemptedCameraURL || request.revision != attemptedCameraRevision
+        if cameraChanged
+        {
+            let loaded = Result { try url.map(StageSourceCamera.init) }
+            guard cameraSettings.withLock({ $0.revision == request.revision }) else { return }
+            attemptedCameraURL = url
+            attemptedCameraRevision = request.revision
+            switch loaded
+            {
+                case let .success(camera): sourceCamera = camera
+                case let .failure(error):
+                    sourceCamera = nil
+                    cameraError = error
+            }
+            let lens: NodePort<[String: Float]> = port(named: "outputCameraLens")
+            lens.send(sourceCamera?.lens)
+        }
+        if cameraChanged || appliedCameraDistance != distance
+        {
+            // Creator rebases both the recorded bodies and the capture eye into its USD stage.
+            var placement = sourceCamera?.captureToStage ?? matrix_identity_float4x4
+            placement.columns.3.z += distance
+            captureSpace.localMatrix = placement
+            appliedCameraDistance = distance
+        }
         let cameraTransform: NodePort<simd_float4x4> = port(named: "outputCameraTransform")
         cameraTransform.send(captureSpace.worldMatrix)
 
@@ -152,7 +253,7 @@ public final class BodyMeshSceneViewNode: ObjectNode<Object>
             lastSelection = nil
             throw FabricError(.execution(.failed), severity: .recoverable, message: error.localizedDescription, underlyingError: error)
         }
-        if let loadError
+        if let loadError = cameraError ?? loadError
         {
             throw FabricError(
                 .execution(.failed), severity: .recoverable, message: loadError.localizedDescription, underlyingError: loadError

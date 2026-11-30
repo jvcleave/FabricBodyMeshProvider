@@ -28,7 +28,7 @@ public class BodyMeshIntrinsicCameraNode: ObjectNode<PerspectiveCamera>
         near: Self.nearPlane,
         far: Self.farPlane
     )
-    private var viewportAspectRatio: Float = 1
+    private(set) var viewportAspectRatio: Float = 1
 
     public override class func registerPorts(
         context: Context
@@ -153,17 +153,18 @@ public class BodyMeshIntrinsicCameraNode: ObjectNode<PerspectiveCamera>
         updateProjection()
     }
 
-    private func updateProjection()
+    func updateProjection()
     {
-        guard let sourceSize = inputSourceSize.value,
-              let projection = try? BodyMeshIntrinsicCameraProjection(
-                  sourceSize: sourceSize
+        guard let projection = try? BodyMeshIntrinsicCameraProjection(
+                  sourceSize: inputSourceSize.value ?? Self.defaultSourceSize
               ),
               let fieldOfView = try? projection.verticalFieldOfView(
                   viewportAspectRatio: viewportAspectRatio
               )
         else { return }
 
+        camera.near = Self.nearPlane
+        camera.far = Self.farPlane
         camera.aspect = viewportAspectRatio
         camera.fov = fieldOfView
     }

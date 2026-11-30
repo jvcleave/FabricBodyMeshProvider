@@ -181,7 +181,12 @@ In the inspector's Settings, select targets by name and USD path.
   the selected material.
 - **Material Replacement Inlets** adds a Material inlet. Connect a Fabric
   material node to replace the imported material on those surfaces. Disconnect
-  it to restore the authored material.
+  it to restore the incoming material assignment.
+- **Material Regions** lists the regions authored on each mesh. For Estella,
+  select **Face** under `/Human/body` to expose **Face Material**. Connect a
+  **Physical Material** and publish its **Base Color** to control every face on
+  that character branch. Disconnect the inlet to restore the incoming region
+  override, whole-material replacement, or authored material, in that order.
 
 For characters with an authored **Nerves** group, **Group Nerves** is on by
 default in **Mesh Visibility Inlets**. Select **Nerves Visible** to expose one
@@ -215,6 +220,7 @@ can have its own overrides when both refer to the same USDZ.
 | `Nerves Visible` | Input | `Bool` | `true` (expose in Settings) | Controls the meshes under the selected USD Nerves group. |
 | `<Material> Material Visible` | Input | `Bool` | `true` (expose in Settings) | Controls every surface bound to the selected USD material. A surface draws when its group, mesh and material are all visible. |
 | `<Material> Material` | Input | `Material` | Expose in Settings, then wire a Fabric material | Replaces the material on every surface bound to the selected USD material. An empty inlet uses the incoming character's material choice. |
+| `<Region> Material` | Input | `Material` | Expose a region in Settings, then wire a Fabric material | Replaces the material on the selected region’s triangles. The scene identifies the region by mesh path and stable region ID. |
 | `Character` | Output | `Virtual` | — | Sends the USDZ reference and its overrides to Performer Stage or another inspector. |
 
 ## Performer Stage
@@ -233,6 +239,14 @@ visible meshes. The box follows the stage and appears in preview and export.
 
 **Camera Distance** sets the pivot depth measured from the capture eye.
 
+For a Creator MOCAP SCENE export, open the stage’s **Settings** and choose
+**Choose Source Camera USDZ…**. Select the scene USDZ that corresponds to
+the recording. The stage reads `/MocapScene/SourceCamera` at the start of the
+export and places the live performers and capture eye in the same coordinates.
+Connect **Camera Transform** and **Camera Lens** to **Performer Stage Camera**.
+**Use Capture Camera** restores the recording-based setup. The selected USDZ
+follows the same relative-path rules as character assets.
+
 ### Performer Stage port reference
 
 | Port | Direction | Fabric type | Default or requirement | Description |
@@ -250,18 +264,22 @@ visible meshes. The box follows the stage and appears in preview and export.
 | `Position` | Input | `Vector 3` | `(0, 0, 0)` | Places the view pivot in world units. |
 | `Scale` | Input | `Vector 3` | `(1, 1, 1)` | Scales the view along each axis. Each factor must be positive. |
 | `Orientation` | Input | `Vector 4` | `(0, 0, 0, 1)` | Orients the view using an `(x, y, z, w)` quaternion. |
+| `Camera Lens` | Output | `Dictionary of Float` | Select a source camera USDZ in Settings | Sends vertical field of view in degrees, aperture aspect ratio, near and far clipping distances in meters, and source pixel width and height. |
 | `Camera Transform` | Output | `Transform` | — | World transform of the capture eye. Connect it to Performer Stage Camera to follow the view. |
 
 ## Performer Stage Camera
 
-Connect **Camera Transform** from **Performer Stage** and **Source Size** from
-**Mocap Data**. The camera follows the view and retains the source framing.
-Other Fabric cameras can see the view in the scene.
+Connect **Camera Transform** from **Performer Stage**. With an authored source
+camera, connect the stage’s **Camera Lens** to use the USDZ projection and
+clipping range. The camera fits the entire aperture when the viewport aspect
+changes. With the lens inlet empty, **Source Size** from **Mocap Data** supplies
+the capture framing. Other Fabric cameras can also view the stage.
 
 ### Performer Stage Camera port reference
 
 | Port | Direction | Fabric type | Default or requirement | Description |
 | --- | --- | --- | --- | --- |
+| `Camera Lens` | Input | `Dictionary of Float` | Optional | Uses the authored lens from Performer Stage. Disconnect to resume framing from Source Size. |
 | `Camera Transform` | Input | `Transform` | Optional | Sets the camera's world transform from Performer Stage. An empty inlet uses the camera's local pose. |
 | `Source Size` | Input | `Vector 2` | `(1920, 1080)` | Encoded source width and height used to calculate the field of view. |
 | `Orientation` | Input | `Vector 4` | `(0, 0, 0, 1)` | Local camera orientation as an `(x, y, z, w)` quaternion. |
@@ -372,6 +390,18 @@ registry starts.
 
 ## Use in Fabric
 
+### New Features sample
+
+Open [New Features.fabric](FabricScenes/New%20Features.fabric) to play the group
+recording with the camera from its Creator USDZ. **Frames per Character**
+starts at 600 and switches the whole group between Estella and Estella2.
+**Face Color** controls Estella’s faces. **Maximum Bodies** and **Confidence**
+control which detections the stage draws.
+
+Keep the local `New Features Assets/` folder beside the scene when moving it.
+On a fresh checkout, populate it with `frames.bin`, `Estella.usdz`,
+`Estella2.usdz`, and `BLACKPINK - 'How You Like That' DANCE PERFORMANCE VIDEO 04 - Mocap Scene.usdz`.
+
 ### Nerves Visibility sample
 
 Open [Nerves Visibility.fabric](FabricScenes/Nerves%20Visibility.fabric) and play
@@ -383,6 +413,19 @@ clothing and accessories so the anatomy is visible.
 The scene uses a local copy of the Creator export `Estella2.usdz` beside the
 graph and the bundled `Character Switching/motiondata.bin` recording. On a fresh
 checkout, place your copy of `Estella2.usdz` in `FabricScenes/`.
+
+### Otis Region Map sample
+
+Open [Otis Region Map.fabric](FabricScenes/Otis%20Region%20Map.fabric) to see
+all 22 authored body regions on a rotating Otis. Place `Otis.usdz` beside
+the scene. The graph supplies one stationary pose and uses an orthographic
+camera to keep the full body in view.
+
+In **Published**, **Color Cycle (seconds)** sets the time for one trip around
+the palette (12 seconds by default). **Full Turn (seconds)** sets the time for
+one revolution (16 seconds). Set either period to `0` to hold its current
+value while the other animation continues. Inside **Region Map**, each named
+Diffuse Material connects to its matching inlet on Character Inspector.
 
 ### Character Inspector sample
 
