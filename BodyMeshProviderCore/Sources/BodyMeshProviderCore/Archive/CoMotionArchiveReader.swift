@@ -422,8 +422,13 @@ public struct CoMotionArchiveReader: Sendable
 
     public func frameIndex(time: TimeInterval, loop: Bool) -> Int
     {
-        guard time.isFinite else { return 0 }
-        let frameRate = TimeInterval(metadata.encodedFrameRate)
+        Self.frameIndex(time: time, loop: loop, frameRate: Double(metadata.encodedFrameRate), frameCount: frameCount)
+    }
+
+    public static func frameIndex(time: TimeInterval, loop: Bool, frameRate: Double, frameCount: Int) -> Int
+    {
+        guard time.isFinite, frameRate.isFinite, frameRate > 0, frameCount > 0 else { return 0 }
+        let duration = Double(frameCount) / frameRate
         let requestedFrame = (time * frameRate).rounded(.down)
         if loop
         {
