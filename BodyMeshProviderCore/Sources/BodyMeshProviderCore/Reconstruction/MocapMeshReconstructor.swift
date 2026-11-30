@@ -2,7 +2,7 @@ import Accelerate
 import Foundation
 import simd
 
-public enum CoMotionMeshReconstructionError: LocalizedError, Equatable, Sendable
+public enum MocapMeshReconstructionError: LocalizedError, Equatable, Sendable
 {
     case invalidConstantsByteCount(expected: Int, actual: Int)
     case invalidConstantsHeader
@@ -43,7 +43,7 @@ public enum CoMotionMeshReconstructionError: LocalizedError, Equatable, Sendable
     }
 }
 
-public struct CoMotionBodyMesh: Sendable
+public struct MocapBodyMesh: Sendable
 {
     public let vertices: [SIMD3<Float>]
     public let localVertices: [SIMD3<Float>]
@@ -64,7 +64,7 @@ public struct CoMotionBodyMesh: Sendable
     }
 }
 
-public struct CoMotionSkinningMesh: Sendable
+public struct MocapSkinningMesh: Sendable
 {
     public let triangleIndices: [UInt32]
     public let canonicalNormals: [SIMD3<Float>]
@@ -72,7 +72,7 @@ public struct CoMotionSkinningMesh: Sendable
     public let jointWeights: [SIMD4<Float>]
 }
 
-public struct CoMotionBlendShapeWorkspace: Sendable
+public struct MocapBlendShapeWorkspace: Sendable
 {
     fileprivate var positions: [Float]
     fileprivate var offsets: [Float]
@@ -80,17 +80,17 @@ public struct CoMotionBlendShapeWorkspace: Sendable
     public init()
     {
         positions = []
-        positions.reserveCapacity(CoMotionMeshReconstructor.vertexCount * 3)
+        positions.reserveCapacity(MocapMeshReconstructor.vertexCount * 3)
         offsets = [Float](
             repeating: 0,
-            count: CoMotionMeshReconstructor.vertexCount * 3
+            count: MocapMeshReconstructor.vertexCount * 3
         )
     }
 }
 
-public struct CoMotionMeshReconstructionWorkspace: Sendable
+public struct MocapMeshReconstructionWorkspace: Sendable
 {
-    fileprivate var blendShapes = CoMotionBlendShapeWorkspace()
+    fileprivate var blendShapes = MocapBlendShapeWorkspace()
     fileprivate var transforms: [Float]
     fileprivate var vertices: [SIMD3<Float>]
     fileprivate var localVertices: [SIMD3<Float>]
@@ -100,14 +100,14 @@ public struct CoMotionMeshReconstructionWorkspace: Sendable
     {
         transforms = [Float](
             repeating: 0,
-            count: CoMotionMeshReconstructor.vertexCount * 16
+            count: MocapMeshReconstructor.vertexCount * 16
         )
         vertices = []
-        vertices.reserveCapacity(CoMotionMeshReconstructor.vertexCount)
+        vertices.reserveCapacity(MocapMeshReconstructor.vertexCount)
         localVertices = []
-        localVertices.reserveCapacity(CoMotionMeshReconstructor.vertexCount)
+        localVertices.reserveCapacity(MocapMeshReconstructor.vertexCount)
         normals = []
-        normals.reserveCapacity(CoMotionMeshReconstructor.vertexCount)
+        normals.reserveCapacity(MocapMeshReconstructor.vertexCount)
     }
 
     fileprivate mutating func reset(includeLocalVertices: Bool)
@@ -116,13 +116,13 @@ public struct CoMotionMeshReconstructionWorkspace: Sendable
         localVertices.removeAll(keepingCapacity: true)
         if includeLocalVertices
         {
-            localVertices.reserveCapacity(CoMotionMeshReconstructor.vertexCount)
+            localVertices.reserveCapacity(MocapMeshReconstructor.vertexCount)
         }
         normals.removeAll(keepingCapacity: true)
     }
 }
 
-public struct CoMotionMeshReconstructor: Sendable
+public struct MocapMeshReconstructor: Sendable
 {
     public static let vertexCount = 6_890
     public static let triangleCount = 13_776
@@ -139,13 +139,13 @@ public struct CoMotionMeshReconstructor: Sendable
     {
         guard constantsData.count == Self.expectedConstantsByteCount else
         {
-            throw CoMotionMeshReconstructionError.invalidConstantsByteCount(
+            throw MocapMeshReconstructionError.invalidConstantsByteCount(
                 expected: Self.expectedConstantsByteCount,
                 actual: constantsData.count
             )
         }
 
-        let jointCount = CoMotionMeshParameters.jointCount
+        let jointCount = MocapMeshParameters.jointCount
         let floatCount = Self.vertexCount * (3 + 30 + 621 + jointCount)
         let words: [UInt32] = constantsData.withUnsafeBytes
         { bytes in
@@ -172,13 +172,13 @@ public struct CoMotionMeshReconstructor: Sendable
         ]
         guard Array(words.prefix(4)) == expectedHeader else
         {
-            throw CoMotionMeshReconstructionError.invalidConstantsHeader
+            throw MocapMeshReconstructionError.invalidConstantsHeader
         }
 
         let floats = words[4 ..< 4 + floatCount].map(Float.init(bitPattern:))
         guard floats.allSatisfy(\.isFinite) else
         {
-            throw CoMotionMeshReconstructionError.nonFiniteConstants
+            throw MocapMeshReconstructionError.nonFiniteConstants
         }
         vertexTemplate = Array(floats[0 ..< Self.vertexCount * 3])
         shapeDirections = Array(floats[Self.vertexCount * 3 ..< Self.vertexCount * 33])
@@ -190,7 +190,7 @@ public struct CoMotionMeshReconstructor: Sendable
               triangleIndices.allSatisfy({ $0 < UInt32(Self.vertexCount) })
         else
         {
-            throw CoMotionMeshReconstructionError.invalidTriangleIndex
+            throw MocapMeshReconstructionError.invalidTriangleIndex
         }
         for vertexIndex in 0 ..< Self.vertexCount
         {
@@ -201,7 +201,7 @@ public struct CoMotionMeshReconstructor: Sendable
                   abs(weights.reduce(0, +) - 1) < 0.0001
             else
             {
-                throw CoMotionMeshReconstructionError.invalidSkinningWeights
+                throw MocapMeshReconstructionError.invalidSkinningWeights
             }
         }
 
@@ -244,15 +244,15 @@ public struct CoMotionMeshReconstructor: Sendable
             let length = simd_length(normal)
             guard length.isFinite, length > 0.000_001 else
             {
-                throw CoMotionMeshReconstructionError.invalidNormal
+                throw MocapMeshReconstructionError.invalidNormal
             }
             return normal / length
         }
     }
 
-    public func makeSkinningMesh() throws -> CoMotionSkinningMesh
+    public func makeSkinningMesh() throws -> MocapSkinningMesh
     {
-        let jointCount = CoMotionMeshParameters.jointCount
+        let jointCount = MocapMeshParameters.jointCount
         var jointIndices: [SIMD4<UInt16>] = []
         var jointWeights: [SIMD4<Float>] = []
         jointIndices.reserveCapacity(Self.vertexCount)
@@ -268,7 +268,7 @@ public struct CoMotionMeshReconstructor: Sendable
                 guard weight > 0 else { continue }
                 guard influenceCount < 4 else
                 {
-                    throw CoMotionMeshReconstructionError.tooManySkinningInfluences
+                    throw MocapMeshReconstructionError.tooManySkinningInfluences
                 }
                 indices[influenceCount] = UInt16(jointIndex)
                 weights[influenceCount] = weight
@@ -277,7 +277,7 @@ public struct CoMotionMeshReconstructor: Sendable
             jointIndices.append(indices)
             jointWeights.append(weights)
         }
-        return CoMotionSkinningMesh(
+        return MocapSkinningMesh(
             triangleIndices: triangleIndices,
             canonicalNormals: canonicalNormals,
             jointIndices: jointIndices,
@@ -287,8 +287,8 @@ public struct CoMotionMeshReconstructor: Sendable
 
     /// The packed XYZ positions after shape and pose corrections, before joint skinning.
     public func blendShapePositions(
-        parameters: CoMotionMeshParameters,
-        workspace: inout CoMotionBlendShapeWorkspace
+        parameters: MocapMeshParameters,
+        workspace: inout MocapBlendShapeWorkspace
     ) -> [Float]
     {
         workspace.positions.removeAll(keepingCapacity: true)
@@ -302,7 +302,7 @@ public struct CoMotionMeshReconstructor: Sendable
             1,
             vDSP_Length(Self.vertexCount * 3),
             1,
-            vDSP_Length(CoMotionMeshParameters.betaCount)
+            vDSP_Length(MocapMeshParameters.betaCount)
         )
         vDSP_vadd(
             workspace.positions,
@@ -322,7 +322,7 @@ public struct CoMotionMeshReconstructor: Sendable
             1,
             vDSP_Length(Self.vertexCount * 3),
             1,
-            vDSP_Length(CoMotionMeshParameters.poseFeatureCount)
+            vDSP_Length(MocapMeshParameters.poseFeatureCount)
         )
         vDSP_vadd(
             workspace.positions,
@@ -337,10 +337,10 @@ public struct CoMotionMeshReconstructor: Sendable
     }
 
     public func reconstructMesh(
-        parameters: CoMotionMeshParameters
-    ) throws -> CoMotionBodyMesh
+        parameters: MocapMeshParameters
+    ) throws -> MocapBodyMesh
     {
-        var workspace = CoMotionMeshReconstructionWorkspace()
+        var workspace = MocapMeshReconstructionWorkspace()
         return try reconstructMesh(
             parameters: parameters,
             workspace: &workspace,
@@ -349,10 +349,10 @@ public struct CoMotionMeshReconstructor: Sendable
     }
 
     public func reconstructMesh(
-        parameters: CoMotionMeshParameters,
-        workspace: inout CoMotionMeshReconstructionWorkspace,
+        parameters: MocapMeshParameters,
+        workspace: inout MocapMeshReconstructionWorkspace,
         includeLocalVertices: Bool
-    ) throws -> CoMotionBodyMesh
+    ) throws -> MocapBodyMesh
     {
         workspace.reset(includeLocalVertices: includeLocalVertices)
         let blendPositions = blendShapePositions(
@@ -368,7 +368,7 @@ public struct CoMotionMeshReconstructor: Sendable
             1,
             vDSP_Length(Self.vertexCount),
             16,
-            vDSP_Length(CoMotionMeshParameters.jointCount)
+            vDSP_Length(MocapMeshParameters.jointCount)
         )
         let translation = SIMD3(
             parameters.translation[0],
@@ -399,7 +399,7 @@ public struct CoMotionMeshReconstructor: Sendable
             }
             guard abs(transformedPosition.w) > 0.000_001 else
             {
-                throw CoMotionMeshReconstructionError.zeroHomogeneousWeight
+                throw MocapMeshReconstructionError.zeroHomogeneousWeight
             }
             let localVertex = SIMD3(
                 transformedPosition.x,
@@ -409,7 +409,7 @@ public struct CoMotionMeshReconstructor: Sendable
             let vertex = localVertex + translation
             guard vertex.x.isFinite, vertex.y.isFinite, vertex.z.isFinite else
             {
-                throw CoMotionMeshReconstructionError.nonFiniteVertex
+                throw MocapMeshReconstructionError.nonFiniteVertex
             }
 
             let canonicalNormal = canonicalNormals[vertexIndex]
@@ -427,7 +427,7 @@ public struct CoMotionMeshReconstructor: Sendable
             let normalLength = simd_length(transformedNormal)
             guard normalLength.isFinite, normalLength > 0.000_001 else
             {
-                throw CoMotionMeshReconstructionError.invalidNormal
+                throw MocapMeshReconstructionError.invalidNormal
             }
 
             if includeLocalVertices
@@ -437,7 +437,7 @@ public struct CoMotionMeshReconstructor: Sendable
             workspace.vertices.append(vertex)
             workspace.normals.append(transformedNormal / normalLength)
         }
-        return CoMotionBodyMesh(
+        return MocapBodyMesh(
             vertices: workspace.vertices,
             localVertices: workspace.localVertices,
             normals: workspace.normals,

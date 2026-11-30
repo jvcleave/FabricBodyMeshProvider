@@ -24,7 +24,7 @@ Add **Motion Data** from **Utility**, open **Settings → Choose Motion Recordin
 | Compact CoMotion v3 (`.messcapture`, a folder containing `frames.bin`, or the pose `.bin` file) | Play a group recording. Compact archives have capacity for 8 or 48 people per frame. A matching `tracks.bin` beside `frames.bin` lets you follow individuals by ID. |
 | Full CoMotion v2 (`.bin` or a folder containing `frames.bin`) | Animate characters from the recorded poses, or reproduce the recorded body shapes with **Body Mesh Provider**. Full archives hold up to 8 people per frame. |
 
-Playback follows graph time. Use **Loop** and **Playback Rate** on Motion Data, or connect a time source in seconds to **Time** for scrubbing or synchronization. A connected **Time** sets the playback position directly. Older graphs reopen their **Mocap Data** nodes as **Motion Data**.
+Playback follows graph time. Use **Loop** and **Playback Rate** on Motion Data, or connect a time source in seconds to **Time** for scrubbing or synchronization. A connected **Time** sets the playback position directly.
 
 ### Face Controls
 

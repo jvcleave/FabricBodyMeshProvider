@@ -2,7 +2,7 @@ import BodyMeshProviderCore
 import simd
 import XCTest
 
-final class CoMotionCharacterRigTests: XCTestCase
+final class MocapCharacterRigTests: XCTestCase
 {
     func testRegistersPelvisAndCarriesUnmappedChildThroughCameraRotation() throws
     {
@@ -10,7 +10,7 @@ final class CoMotionCharacterRigTests: XCTestCase
         pelvis.columns.3.y = 1
         var child = matrix_identity_float4x4
         child.columns.3.x = 1
-        let rig = try CoMotionCharacterRig(joints: [
+        let rig = try MocapCharacterRig(joints: [
             .init(parent: nil, source: 0, localReference: pelvis, inverseBind: pelvis.inverse),
             .init(parent: 0, source: -1, localReference: child, inverseBind: (pelvis * child).inverse),
         ])

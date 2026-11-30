@@ -15,7 +15,7 @@
   ],
   "nodeMap" : [
     {
-      "type" : "com.jvclabs.BodyMeshProvider\/CoMotionDataNode",
+      "type" : "com.jvclabs.BodyMeshProvider\/MocapDataNode",
       "value" : {
         "userName" : "BLACKPINK Recording",
         "ports" : [
@@ -102,7 +102,7 @@
             }
           },
           {
-            "name" : "outputCoMotionFrame",
+            "name" : "outputMocapFrame",
             "payload" : {
               "isProxyPort" : false,
               "type" : "Dictionary of Array of Float",
@@ -628,7 +628,7 @@
               "type" : "Dictionary of Array of Float",
               "isParameterPort" : false
             },
-            "name" : "inputCoMotionFrame"
+            "name" : "inputMocapFrame"
           }
         ]
       }
@@ -793,7 +793,7 @@
             }
           },
           {
-            "name" : "inputCoMotionFrame",
+            "name" : "inputMocapFrame",
             "payload" : {
               "type" : "Dictionary of Array of Float",
               "base" : {
@@ -1621,7 +1621,7 @@
             }
           },
           {
-            "name" : "inputCoMotionFrame",
+            "name" : "inputMocapFrame",
             "payload" : {
               "isParameterPort" : false,
               "isProxyPort" : false,
@@ -1841,7 +1841,7 @@
               },
               "isParameterPort" : false
             },
-            "name" : "inputCoMotionFrame"
+            "name" : "inputMocapFrame"
           },
           {
             "payload" : {

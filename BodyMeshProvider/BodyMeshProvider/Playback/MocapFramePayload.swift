@@ -2,7 +2,7 @@ import BodyMeshProviderCore
 import Foundation
 
 /// A frame and its archive metadata, carried by Fabric's dictionary-of-float-arrays port.
-struct CoMotionFramePayload
+struct MocapFramePayload
 {
     typealias Values = [String: ContiguousArray<Float>]
 
@@ -11,10 +11,10 @@ struct CoMotionFramePayload
     let frameRate: Float
     let sourceSize: SIMD2<Float>?
     let bvh: CreatorBVHFrame?
-    let people: [CoMotionRigPerson]
+    let people: [MocapRigPerson]
     let values: Values
 
-    init(frameIndex: Int, archive: CoMotionArchiveReader) throws
+    init(frameIndex: Int, archive: MocapArchiveReader) throws
     {
         self.frameIndex = frameIndex
         frameCount = archive.frameCount
@@ -29,10 +29,10 @@ struct CoMotionFramePayload
             "frameRate": [frameRate],
             "sourceSize": [size.x, size.y],
         ]
-        if archive.formatVersion == CoMotionArchiveFormat.rigFormatVersion
+        if archive.formatVersion == MocapArchiveFormat.rigFormatVersion
         {
             people = try archive.rigPeople(at: frameIndex)
-            fields["formatVersion"] = [Float(CoMotionArchiveFormat.rigFormatVersion)]
+            fields["formatVersion"] = [Float(MocapArchiveFormat.rigFormatVersion)]
             for (index, person) in people.enumerated()
             {
                 if let weights = person.faceWeights
@@ -53,7 +53,7 @@ struct CoMotionFramePayload
         else
         {
             let frame = try archive.frameAtIndex(frameIndex)
-            let detections: [CoMotionFramePerson]
+            let detections: [MocapFramePerson]
             if case let .available(framePeople) = frame.status { detections = framePeople }
             else { detections = [] }
             people = detections.map(\.rigPerson)
@@ -88,37 +88,37 @@ struct CoMotionFramePayload
         bvh = nil
         guard let index = Self.scalar("frameIndex", in: values).flatMap({ Int(exactly: $0) }),
               let count = Self.scalar("frameCount", in: values).flatMap({ Int(exactly: $0) }),
-              count <= CoMotionArchiveFormat.maximumFrameCount, index >= 0, index < count,
+              count <= MocapArchiveFormat.maximumFrameCount, index >= 0, index < count,
               let rate = Self.scalar("frameRate", in: values),
-              rate.isFinite, rate > 0, rate <= CoMotionArchiveFormat.maximumFrameRate,
+              rate.isFinite, rate > 0, rate <= MocapArchiveFormat.maximumFrameRate,
               let dimensions = values["sourceSize"], dimensions.count == 2,
               dimensions.allSatisfy({ dimension in
                   guard let size = Int(exactly: dimension) else { return false }
-                  return size > 0 && size <= CoMotionArchiveFormat.maximumDimension
+                  return size > 0 && size <= MocapArchiveFormat.maximumDimension
               }),
               let confidence = values["confidence"],
-              confidence.count <= CoMotionArchiveFormat.maximumRigPeoplePerFrame,
+              confidence.count <= MocapArchiveFormat.maximumRigPeoplePerFrame,
               confidence.allSatisfy({ $0.isFinite && $0 >= 0 && $0 <= 1 }),
               let skinningTransforms = values["skinningTransforms"],
-              skinningTransforms.count == confidence.count * CoMotionMeshParameters.skinningTransformCount,
+              skinningTransforms.count == confidence.count * MocapMeshParameters.skinningTransformCount,
               skinningTransforms.allSatisfy(\.isFinite),
               let translations = values["translations"],
-              translations.count == confidence.count * CoMotionMeshParameters.translationCount,
+              translations.count == confidence.count * MocapMeshParameters.translationCount,
               translations.allSatisfy(\.isFinite)
         else { throw BodyMeshProviderResourceError.invalidMotionFrame }
 
         if let version = values["formatVersion"]
         {
-            guard version == [Float(CoMotionArchiveFormat.rigFormatVersion)],
+            guard version == [Float(MocapArchiveFormat.rigFormatVersion)],
                   values["betas"] == nil, values["poseFeatures"] == nil
             else { throw BodyMeshProviderResourceError.invalidMotionFrame }
         }
         else
         {
-            guard confidence.count <= CoMotionArchiveFormat.maximumPeoplePerFrame,
-                  let betas = values["betas"], betas.count == confidence.count * CoMotionMeshParameters.betaCount,
+            guard confidence.count <= MocapArchiveFormat.maximumPeoplePerFrame,
+                  let betas = values["betas"], betas.count == confidence.count * MocapMeshParameters.betaCount,
                   betas.allSatisfy(\.isFinite),
-                  let poseFeatures = values["poseFeatures"], poseFeatures.count == confidence.count * CoMotionMeshParameters.poseFeatureCount,
+                  let poseFeatures = values["poseFeatures"], poseFeatures.count == confidence.count * MocapMeshParameters.poseFeatureCount,
                   poseFeatures.allSatisfy(\.isFinite)
             else { throw BodyMeshProviderResourceError.invalidMotionFrame }
         }
@@ -143,10 +143,10 @@ struct CoMotionFramePayload
         frameRate = rate
         sourceSize = SIMD2(dimensions[0], dimensions[1])
         people = confidence.enumerated().map { personIndex, confidence in
-            let translationOffset = personIndex * CoMotionMeshParameters.translationCount
-            return CoMotionRigPerson(
+            let translationOffset = personIndex * MocapMeshParameters.translationCount
+            return MocapRigPerson(
                 confidence: confidence,
-                skinningTransforms: Self.personValues(skinningTransforms, count: CoMotionMeshParameters.skinningTransformCount, index: personIndex),
+                skinningTransforms: Self.personValues(skinningTransforms, count: MocapMeshParameters.skinningTransformCount, index: personIndex),
                 translation: SIMD3(translations[translationOffset], translations[translationOffset + 1], translations[translationOffset + 2]),
                 faceWeights: personIndex == face?.person ? face?.weights : nil
             )
@@ -165,7 +165,7 @@ struct CoMotionFramePayload
         return (person, SIMD3(sample[1], sample[2], sample[3]))
     }
 
-    func people(forTrackID text: String) throws -> [CoMotionRigPerson]
+    func people(forTrackID text: String) throws -> [MocapRigPerson]
     {
         guard let id = UInt64(text) else { throw BodyMeshProviderResourceError.invalidTrackID }
         guard values["trackingVersion"] == [1] else

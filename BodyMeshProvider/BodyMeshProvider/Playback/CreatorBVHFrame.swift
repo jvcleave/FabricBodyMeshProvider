@@ -5,7 +5,7 @@ import simd
 /// Self-contained shared poses also work through a Sub Graph or a saved dictionary.
 struct CreatorBVHFrame
 {
-    typealias Values = CoMotionFramePayload.Values
+    typealias Values = MocapFramePayload.Values
     let layout: [CreatorBVHJoint]
     let sample: CreatorBVHSample
 

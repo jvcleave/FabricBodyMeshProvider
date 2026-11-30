@@ -58,7 +58,7 @@ public struct BodyMeshAssetDescriptor: Codable, Equatable, Sendable
         return descriptor
     }
 
-    public func validate(archiveReader: CoMotionArchiveReader) throws
+    public func validate(archiveReader: MocapArchiveReader) throws
     {
         let metadata = archiveReader.metadata
         guard payloadFormatVersion == archiveReader.formatVersion,
@@ -102,10 +102,10 @@ public struct BodyMeshAssetDescriptor: Codable, Equatable, Sendable
                 "payload file \(payloadFileName)"
             )
         }
-        guard ((payloadFormatVersion == CoMotionArchiveFormat.formatVersion && meshSchemaVersion == CoMotionArchiveFormat.meshSchemaVersion)
-                || (payloadFormatVersion == CoMotionArchiveFormat.rigFormatVersion && meshSchemaVersion == 2)),
-              modelCompatibilityVersion == CoMotionArchiveFormat.modelCompatibilityVersion,
-              smplCompatibilityVersion == CoMotionArchiveFormat.smplCompatibilityVersion
+        guard ((payloadFormatVersion == MocapArchiveFormat.formatVersion && meshSchemaVersion == MocapArchiveFormat.meshSchemaVersion)
+                || (payloadFormatVersion == MocapArchiveFormat.rigFormatVersion && meshSchemaVersion == 2)),
+              modelCompatibilityVersion == MocapArchiveFormat.modelCompatibilityVersion,
+              smplCompatibilityVersion == MocapArchiveFormat.smplCompatibilityVersion
         else
         {
             throw BodyMeshAssetDescriptorError.unsupported("compatibility versions")

@@ -3,8 +3,8 @@ import Foundation
 
 enum MotionRecording
 {
-    case coMotion(CoMotionArchiveReader)
-    case bvh(CreatorBVHMotion, header: CoMotionFramePayload.Values)
+    case archive(MocapArchiveReader)
+    case bvh(CreatorBVHMotion, header: MocapFramePayload.Values)
 
     init(url: URL) throws
     {
@@ -15,13 +15,13 @@ enum MotionRecording
         }
         else
         {
-            self = .coMotion(try BodyMeshProviderResources.motionArchive(url, includeTracks: true, includeFace: true))
+            self = .archive(try BodyMeshProviderResources.motionArchive(url, includeTracks: true, includeFace: true))
         }
     }
 
     var sourceSize: SIMD2<Float>?
     {
-        if case let .coMotion(archive) = self { return archive.metadata.sourceSize }
+        if case let .archive(archive) = self { return archive.metadata.sourceSize }
         return nil
     }
 
@@ -29,17 +29,17 @@ enum MotionRecording
     {
         switch self
         {
-            case let .coMotion(archive): return archive.frameIndex(time: time, loop: loop)
+            case let .archive(archive): return archive.frameIndex(time: time, loop: loop)
             case let .bvh(motion, _):
-                return CoMotionArchiveReader.frameIndex(time: time, loop: loop, frameRate: motion.frameRate, frameCount: motion.frameCount)
+                return MocapArchiveReader.frameIndex(time: time, loop: loop, frameRate: motion.frameRate, frameCount: motion.frameCount)
         }
     }
 
-    func values(frameIndex: Int) throws -> CoMotionFramePayload.Values
+    func values(frameIndex: Int) throws -> MocapFramePayload.Values
     {
         switch self
         {
-            case let .coMotion(archive): return try CoMotionFramePayload(frameIndex: frameIndex, archive: archive).values
+            case let .archive(archive): return try MocapFramePayload(frameIndex: frameIndex, archive: archive).values
             case let .bvh(motion, header):
                 return try CreatorBVHFrame.encode(sample: motion.sample(frameIndex), index: frameIndex, header: header)
         }

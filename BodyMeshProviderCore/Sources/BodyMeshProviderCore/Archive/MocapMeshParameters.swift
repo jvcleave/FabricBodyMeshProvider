@@ -1,6 +1,6 @@
 import Foundation
 
-public enum CoMotionMeshParametersError: LocalizedError, Equatable, Sendable
+public enum MocapMeshParametersError: LocalizedError, Equatable, Sendable
 {
     case invalidCount(name: String, expected: Int, actual: Int)
     case nonFiniteValue(name: String)
@@ -17,7 +17,7 @@ public enum CoMotionMeshParametersError: LocalizedError, Equatable, Sendable
     }
 }
 
-public struct CoMotionMeshParameters: Equatable, Sendable
+public struct MocapMeshParameters: Equatable, Sendable
 {
     public static let betaCount = 10
     public static let poseFeatureCount = 207
@@ -49,7 +49,7 @@ public struct CoMotionMeshParameters: Equatable, Sendable
         {
             if parameterGroup.values.count != parameterGroup.expectedCount
             {
-                throw CoMotionMeshParametersError.invalidCount(
+                throw MocapMeshParametersError.invalidCount(
                     name: parameterGroup.name,
                     expected: parameterGroup.expectedCount,
                     actual: parameterGroup.values.count
@@ -57,7 +57,7 @@ public struct CoMotionMeshParameters: Equatable, Sendable
             }
             if parameterGroup.values.contains(where: { $0.isFinite == false })
             {
-                throw CoMotionMeshParametersError.nonFiniteValue(name: parameterGroup.name)
+                throw MocapMeshParametersError.nonFiniteValue(name: parameterGroup.name)
             }
         }
 

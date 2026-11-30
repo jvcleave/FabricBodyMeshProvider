@@ -31,7 +31,7 @@ enum BodyMeshProviderResourceError: LocalizedError
 
 enum BodyMeshProviderResources
 {
-    private static let meshReconstructorResult: Result<CoMotionMeshReconstructor, Error> = Result
+    private static let meshReconstructorResult: Result<MocapMeshReconstructor, Error> = Result
     {
         guard let constantsURL = Bundle(for: BodyMeshProviderPlugin.self).url(
             forResource: "CoMotionMeshConstants",
@@ -43,10 +43,10 @@ enum BodyMeshProviderResources
         }
 
         let constantsData = try Data(contentsOf: constantsURL, options: .mappedIfSafe)
-        return try CoMotionMeshReconstructor(constantsData: constantsData)
+        return try MocapMeshReconstructor(constantsData: constantsData)
     }
 
-    static func meshReconstructor() throws -> CoMotionMeshReconstructor
+    static func meshReconstructor() throws -> MocapMeshReconstructor
     {
         try meshReconstructorResult.get()
     }
@@ -92,7 +92,7 @@ enum BodyMeshProviderResources
         return relativeURL
     }
 
-    static func motionArchive(_ url: URL, includeTracks: Bool = false, includeFace: Bool = false) throws -> CoMotionArchiveReader
+    static func motionArchive(_ url: URL, includeTracks: Bool = false, includeFace: Bool = false) throws -> MocapArchiveReader
     {
         guard url.isFileURL else { throw BodyMeshProviderResourceError.invalidMotionArchiveURL }
         return try waitForSource {
@@ -100,14 +100,14 @@ enum BodyMeshProviderResources
             let properties = try fileURL.resourceValues(forKeys: [.isDirectoryKey, .isRegularFileKey])
             if properties.isDirectory == true
             {
-                let archive = try CoMotionArchiveReader(directoryURL: fileURL, includeTracks: includeTracks, includeFace: includeFace)
+                let archive = try MocapArchiveReader(directoryURL: fileURL, includeTracks: includeTracks, includeFace: includeFace)
                 let descriptor = try BodyMeshAssetDescriptor.loadIfPresent(directoryURL: fileURL)
                 try descriptor?.validate(archiveReader: archive)
                 return archive
             }
             guard properties.isRegularFile == true, url.pathExtension.lowercased() == "bin"
             else { throw BodyMeshProviderResourceError.invalidMotionArchiveURL }
-            return try CoMotionArchiveReader(archiveURL: fileURL, includeTracks: includeTracks, includeFace: includeFace)
+            return try MocapArchiveReader(archiveURL: fileURL, includeTracks: includeTracks, includeFace: includeFace)
         }
     }
 

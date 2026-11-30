@@ -3,16 +3,16 @@ import simd
 import XCTest
 @testable import BodyMeshProviderCore
 
-final class CoMotionMeshReconstructorTests: XCTestCase
+final class MocapMeshReconstructorTests: XCTestCase
 {
     func testRejectsInvalidConstantsSize()
     {
-        XCTAssertThrowsError(try CoMotionMeshReconstructor(constantsData: Data()))
+        XCTAssertThrowsError(try MocapMeshReconstructor(constantsData: Data()))
         { error in
             XCTAssertEqual(
-                error as? CoMotionMeshReconstructionError,
+                error as? MocapMeshReconstructionError,
                 .invalidConstantsByteCount(
-                    expected: CoMotionMeshReconstructor.expectedConstantsByteCount,
+                    expected: MocapMeshReconstructor.expectedConstantsByteCount,
                     actual: 0
                 )
             )
@@ -23,15 +23,15 @@ final class CoMotionMeshReconstructorTests: XCTestCase
     {
         let constantsData = Data(
             repeating: 0,
-            count: CoMotionMeshReconstructor.expectedConstantsByteCount
+            count: MocapMeshReconstructor.expectedConstantsByteCount
         )
 
         XCTAssertThrowsError(
-            try CoMotionMeshReconstructor(constantsData: constantsData)
+            try MocapMeshReconstructor(constantsData: constantsData)
         )
         { error in
             XCTAssertEqual(
-                error as? CoMotionMeshReconstructionError,
+                error as? MocapMeshReconstructionError,
                 .invalidConstantsHeader
             )
         }
@@ -43,11 +43,11 @@ final class CoMotionMeshReconstructorTests: XCTestCase
         replaceUInt32(Float.nan.bitPattern, at: 16, in: &constantsData)
 
         XCTAssertThrowsError(
-            try CoMotionMeshReconstructor(constantsData: constantsData)
+            try MocapMeshReconstructor(constantsData: constantsData)
         )
         { error in
             XCTAssertEqual(
-                error as? CoMotionMeshReconstructionError,
+                error as? MocapMeshReconstructionError,
                 .nonFiniteConstants
             )
         }
@@ -56,20 +56,20 @@ final class CoMotionMeshReconstructorTests: XCTestCase
     func testRejectsOutOfRangeTriangleIndex()
     {
         var constantsData = makeConstantsDataWithValidHeader()
-        let triangleDataOffset = CoMotionMeshReconstructor.expectedConstantsByteCount
-            - CoMotionMeshReconstructor.triangleCount * 3 * MemoryLayout<UInt32>.size
+        let triangleDataOffset = MocapMeshReconstructor.expectedConstantsByteCount
+            - MocapMeshReconstructor.triangleCount * 3 * MemoryLayout<UInt32>.size
         replaceUInt32(
-            UInt32(CoMotionMeshReconstructor.vertexCount),
+            UInt32(MocapMeshReconstructor.vertexCount),
             at: triangleDataOffset,
             in: &constantsData
         )
 
         XCTAssertThrowsError(
-            try CoMotionMeshReconstructor(constantsData: constantsData)
+            try MocapMeshReconstructor(constantsData: constantsData)
         )
         { error in
             XCTAssertEqual(
-                error as? CoMotionMeshReconstructionError,
+                error as? MocapMeshReconstructionError,
                 .invalidTriangleIndex
             )
         }
@@ -80,11 +80,11 @@ final class CoMotionMeshReconstructorTests: XCTestCase
         let constantsData = makeConstantsDataWithValidHeader()
 
         XCTAssertThrowsError(
-            try CoMotionMeshReconstructor(constantsData: constantsData)
+            try MocapMeshReconstructor(constantsData: constantsData)
         )
         { error in
             XCTAssertEqual(
-                error as? CoMotionMeshReconstructionError,
+                error as? MocapMeshReconstructionError,
                 .invalidSkinningWeights
             )
         }
@@ -99,12 +99,12 @@ final class CoMotionMeshReconstructorTests: XCTestCase
             contentsOf: constantsURL,
             options: .mappedIfSafe
         )
-        let reconstructor = try CoMotionMeshReconstructor(constantsData: constantsData)
+        let reconstructor = try MocapMeshReconstructor(constantsData: constantsData)
         let sampleDirectoryURL = repositoryURL
             .appending(path: "FabricScenes")
             .appending(path: "947B44F8-C4C3-4666-93B5-73BD71CE231A")
-        let archiveReader = try CoMotionArchiveReader(directoryURL: sampleDirectoryURL)
-        var firstPerson: CoMotionFramePerson?
+        let archiveReader = try MocapArchiveReader(directoryURL: sampleDirectoryURL)
+        var firstPerson: MocapFramePerson?
         for frameIndex in 0 ..< archiveReader.frameCount
         {
             let frame = try archiveReader.frameAtIndex(frameIndex)
@@ -123,12 +123,12 @@ final class CoMotionMeshReconstructorTests: XCTestCase
         let mesh = try reconstructor.reconstructMesh(
             parameters: firstPerson.meshParameters
         )
-        XCTAssertEqual(mesh.vertices.count, CoMotionMeshReconstructor.vertexCount)
-        XCTAssertEqual(mesh.localVertices.count, CoMotionMeshReconstructor.vertexCount)
-        XCTAssertEqual(mesh.normals.count, CoMotionMeshReconstructor.vertexCount)
+        XCTAssertEqual(mesh.vertices.count, MocapMeshReconstructor.vertexCount)
+        XCTAssertEqual(mesh.localVertices.count, MocapMeshReconstructor.vertexCount)
+        XCTAssertEqual(mesh.normals.count, MocapMeshReconstructor.vertexCount)
         XCTAssertEqual(
             mesh.triangleIndices.count,
-            CoMotionMeshReconstructor.triangleCount * 3
+            MocapMeshReconstructor.triangleCount * 3
         )
         XCTAssertTrue(mesh.vertices.allSatisfy
         { vertex in
@@ -139,7 +139,7 @@ final class CoMotionMeshReconstructorTests: XCTestCase
             abs(simd_length(normal) - 1) < 0.0001
         })
 
-        var workspace = CoMotionMeshReconstructionWorkspace()
+        var workspace = MocapMeshReconstructionWorkspace()
         let renderableMesh = try reconstructor.reconstructMesh(
             parameters: firstPerson.meshParameters,
             workspace: &workspace,
@@ -157,12 +157,12 @@ final class CoMotionMeshReconstructorTests: XCTestCase
         XCTAssertEqual(repeatedRenderableMesh.vertices, renderableMesh.vertices)
         XCTAssertEqual(repeatedRenderableMesh.normals, renderableMesh.normals)
 
-        let zeroSkinningParameters = try CoMotionMeshParameters(
+        let zeroSkinningParameters = try MocapMeshParameters(
             betas: firstPerson.meshParameters.betas,
             poseFeature: firstPerson.meshParameters.poseFeature,
             skinningTransforms: [Float](
                 repeating: 0,
-                count: CoMotionMeshParameters.skinningTransformCount
+                count: MocapMeshParameters.skinningTransformCount
             ),
             translation: firstPerson.meshParameters.translation
         )
@@ -171,7 +171,7 @@ final class CoMotionMeshReconstructorTests: XCTestCase
         )
         { error in
             XCTAssertEqual(
-                error as? CoMotionMeshReconstructionError,
+                error as? MocapMeshReconstructionError,
                 .zeroHomogeneousWeight
             )
         }
@@ -180,10 +180,10 @@ final class CoMotionMeshReconstructorTests: XCTestCase
     func testPackedJointInfluencesReproduceCPUReconstruction() throws
     {
         let constantsURL = repositoryURL.appending(path: "LocalAssets/CoMotionMeshConstants.bin")
-        let reconstructor = try CoMotionMeshReconstructor(
+        let reconstructor = try MocapMeshReconstructor(
             constantsData: Data(contentsOf: constantsURL, options: .mappedIfSafe)
         )
-        let archive = try CoMotionArchiveReader(
+        let archive = try MocapArchiveReader(
             directoryURL: repositoryURL.appending(path: "FabricScenes/947B44F8-C4C3-4666-93B5-73BD71CE231A")
         )
         guard case let .available(people) = try archive.frameAtIndex(559).status,
@@ -192,7 +192,7 @@ final class CoMotionMeshReconstructorTests: XCTestCase
 
         let parameters = person.meshParameters
         let mesh = try reconstructor.makeSkinningMesh()
-        var workspace = CoMotionBlendShapeWorkspace()
+        var workspace = MocapBlendShapeWorkspace()
         let positions = reconstructor.blendShapePositions(parameters: parameters, workspace: &workspace)
         let reference = try reconstructor.reconstructMesh(parameters: parameters)
         let translation = SIMD3(parameters.translation[0], parameters.translation[1], parameters.translation[2])
@@ -232,17 +232,17 @@ final class CoMotionMeshReconstructorTests: XCTestCase
     {
         var constantsData = Data(
             repeating: 0,
-            count: CoMotionMeshReconstructor.expectedConstantsByteCount
+            count: MocapMeshReconstructor.expectedConstantsByteCount
         )
         replaceUInt32(0x434D5348, at: 0, in: &constantsData)
         replaceUInt32(1, at: 4, in: &constantsData)
         replaceUInt32(
-            UInt32(CoMotionMeshReconstructor.vertexCount),
+            UInt32(MocapMeshReconstructor.vertexCount),
             at: 8,
             in: &constantsData
         )
         replaceUInt32(
-            UInt32(CoMotionMeshReconstructor.triangleCount),
+            UInt32(MocapMeshReconstructor.triangleCount),
             at: 12,
             in: &constantsData
         )

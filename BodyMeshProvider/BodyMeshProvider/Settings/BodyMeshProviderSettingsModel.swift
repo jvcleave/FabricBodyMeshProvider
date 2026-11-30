@@ -42,7 +42,7 @@ struct BodyMeshProviderRuntimeStatus: Equatable, Sendable
 
     static func compatible(
         assetDisplayName: String,
-        archiveReader: CoMotionArchiveReader
+        archiveReader: MocapArchiveReader
     ) -> BodyMeshProviderRuntimeStatus
     {
         BodyMeshProviderRuntimeStatus(

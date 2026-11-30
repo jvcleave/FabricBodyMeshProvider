@@ -692,7 +692,7 @@
       }
     },
     {
-      "type" : "com.jvclabs.BodyMeshProvider/CoMotionDataNode",
+      "type" : "com.jvclabs.BodyMeshProvider/MocapDataNode",
       "value" : {
         "id" : "8EB4EF98-CE85-4186-8DBA-D69727ACEBD4",
         "motionArchiveURL" : "Character%20Switching/motiondata.bin",
@@ -784,7 +784,7 @@
             }
           },
           {
-            "name" : "outputCoMotionFrame",
+            "name" : "outputMocapFrame",
             "payload" : {
               "base" : {
                 "id" : "768DA612-3901-4A8E-9587-5ED0766AC4BB",
@@ -885,7 +885,7 @@
             }
           },
           {
-            "name" : "inputCoMotionFrame",
+            "name" : "inputMocapFrame",
             "payload" : {
               "base" : {
                 "id" : "88F98E8A-F55D-4D0F-9145-8C806B38668B",

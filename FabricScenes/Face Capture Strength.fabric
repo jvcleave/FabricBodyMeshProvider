@@ -58,7 +58,7 @@
   "id" : "601F5BBC-3AEA-4E96-87C3-7603385233D4",
   "nodeMap" : [
     {
-      "type" : "com.jvclabs.BodyMeshProvider/CoMotionDataNode",
+      "type" : "com.jvclabs.BodyMeshProvider/MocapDataNode",
       "value" : {
         "id" : "788E1332-C476-4D93-828A-7F7C752DEC8D",
         "motionArchiveURL" : "Face%20Capture%20Assets/frames.bin",
@@ -150,7 +150,7 @@
             }
           },
           {
-            "name" : "outputCoMotionFrame",
+            "name" : "outputMocapFrame",
             "payload" : {
               "base" : {
                 "id" : "82B6A271-A3DF-4893-8C70-9ED5F71601E0",
@@ -656,7 +656,7 @@
             }
           },
           {
-            "name" : "inputCoMotionFrame",
+            "name" : "inputMocapFrame",
             "payload" : {
               "base" : {
                 "id" : "93AF91D1-F6C5-4D9F-A285-768D216151DB",
@@ -772,7 +772,7 @@
             }
           },
           {
-            "name" : "inputCoMotionFrame",
+            "name" : "inputMocapFrame",
             "payload" : {
               "base" : {
                 "id" : "6A09762A-698F-4EE1-BB68-858CEE6C3D2F",

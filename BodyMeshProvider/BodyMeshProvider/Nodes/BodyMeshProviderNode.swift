@@ -42,7 +42,7 @@ public final class BodyMeshProviderNode: BaseGeometryNode
         var folderURL: URL? { settings.assetFolderURL(relativeTo: directory) }
     }
 
-    private var archiveReader: CoMotionArchiveReader?
+    private var archiveReader: MocapArchiveReader?
     private var defaultHuman: CharacterModelImport?
     private var attemptedAssetSource: AssetSource?
     private var assetLoadError: (any Error)?
@@ -208,7 +208,7 @@ public final class BodyMeshProviderNode: BaseGeometryNode
             else
             {
                 let frame = try archiveReader.frameAtIndex(frameIndex)
-                let people: [CoMotionFramePerson]
+                let people: [MocapFramePerson]
                 if case let .available(detections) = frame.status { people = detections }
                 else { people = [] }
                 let selected = evaluationKey.select(people, confidence: \.confidence)
@@ -313,13 +313,13 @@ public final class BodyMeshProviderNode: BaseGeometryNode
         updateRuntimeStatus(.awaitingLoad(assetFolderURL: assetFolderURL))
         do
         {
-            let newArchiveReader = try CoMotionArchiveReader(directoryURL: assetFolderURL)
+            let newArchiveReader = try MocapArchiveReader(directoryURL: assetFolderURL)
             let descriptor = try BodyMeshAssetDescriptor.loadIfPresent(
                 directoryURL: assetFolderURL
             )
             try descriptor?.validate(archiveReader: newArchiveReader)
 
-            if newArchiveReader.formatVersion == CoMotionArchiveFormat.rigFormatVersion
+            if newArchiveReader.formatVersion == MocapArchiveFormat.rigFormatVersion
             {
                 defaultHuman = try BodyMeshProviderResources.defaultHumanModel()
             }

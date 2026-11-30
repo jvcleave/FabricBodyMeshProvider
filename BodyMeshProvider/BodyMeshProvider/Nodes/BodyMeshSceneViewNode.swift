@@ -41,7 +41,7 @@ public final class BodyMeshSceneViewNode: ObjectNode<Object>
     private var characters: [CharacterSlot?] = []
     private var preparedModels: [URL: PreparedModel] = [:]
     private var activeModel: CharacterModelRenderable?
-    private var motionFrame: CoMotionFramePayload?
+    private var motionFrame: MocapFramePayload?
     private var didReadMotionFrame = false
     private var lastSelection: BodyMeshFrameSelection?
     private var boundingBox: Mesh?
@@ -130,8 +130,8 @@ public final class BodyMeshSceneViewNode: ObjectNode<Object>
                 ))
             ),
             (
-                "inputCoMotionFrame",
-                NodePort<CoMotionFramePayload.Values>(
+                "inputMocapFrame",
+                NodePort<MocapFramePayload.Values>(
                     name: "Motion Frame", kind: .Inlet, description: "Detections and pose parameters from Motion Data"
                 )
             ),
@@ -360,14 +360,14 @@ public final class BodyMeshSceneViewNode: ObjectNode<Object>
 
     private func updateMotionFrame() throws
     {
-        let input: NodePort<CoMotionFramePayload.Values> = port(named: "inputCoMotionFrame")
+        let input: NodePort<MocapFramePayload.Values> = port(named: "inputMocapFrame")
         guard !didReadMotionFrame || input.valueDidChange else { return }
         didReadMotionFrame = true
         motionFrame = nil
         lastSelection = nil
         if let values = input.value, !values.isEmpty
         {
-            motionFrame = try CoMotionFramePayload(values: values)
+            motionFrame = try MocapFramePayload(values: values)
         }
         else
         {

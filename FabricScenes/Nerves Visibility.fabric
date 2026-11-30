@@ -548,7 +548,7 @@
             }
           },
           {
-            "name" : "outputCoMotionFrame",
+            "name" : "outputMocapFrame",
             "payload" : {
               "isParameterPort" : false,
               "isProxyPort" : false,
@@ -580,7 +580,7 @@
         ],
         "motionArchiveURL" : "Character%20Switching\/motiondata.bin"
       },
-      "type" : "com.jvclabs.BodyMeshProvider\/CoMotionDataNode"
+      "type" : "com.jvclabs.BodyMeshProvider\/MocapDataNode"
     },
     {
       "value" : {
@@ -649,7 +649,7 @@
             }
           },
           {
-            "name" : "inputCoMotionFrame",
+            "name" : "inputMocapFrame",
             "payload" : {
               "isParameterPort" : false,
               "isProxyPort" : false,

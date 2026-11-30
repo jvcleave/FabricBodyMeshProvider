@@ -490,7 +490,7 @@
               "isProxyPort" : false,
               "isParameterPort" : false
             },
-            "name" : "inputCoMotionFrame"
+            "name" : "inputMocapFrame"
           }
         ],
         "usesDefaultHuman" : false,
@@ -564,7 +564,7 @@
             }
           },
           {
-            "name" : "inputCoMotionFrame",
+            "name" : "inputMocapFrame",
             "payload" : {
               "isParameterPort" : false,
               "isProxyPort" : false,

@@ -1,7 +1,7 @@
 import CMData
 import Foundation
 
-public enum CoMotionArchiveReaderError: LocalizedError, Equatable, Sendable
+public enum MocapArchiveReaderError: LocalizedError, Equatable, Sendable
 {
     case missingArchive(String)
     case invalidHeader(String)
@@ -39,11 +39,11 @@ public enum CoMotionArchiveReaderError: LocalizedError, Equatable, Sendable
     }
 }
 
-public struct CoMotionArchiveReader: Sendable
+public struct MocapArchiveReader: Sendable
 {
     public static let archiveFileName = "frames.bin"
 
-    public let metadata: CoMotionArchiveMetadata
+    public let metadata: MocapArchiveMetadata
     public let formatVersion: UInt32
     public let frameCount: Int
     public let failedFrameCount: Int
@@ -66,7 +66,7 @@ public struct CoMotionArchiveReader: Sendable
         }
     }
     private let rigFrames: RigFrames?
-    private let faceTrack: CoMotionFaceTrack?
+    private let faceTrack: MocapFaceTrack?
 
     public var tracks: RigMotionTracks?
     {
@@ -89,7 +89,7 @@ public struct CoMotionArchiveReader: Sendable
         ), isDirectory.boolValue == false
         else
         {
-            throw CoMotionArchiveReaderError.missingArchive(Self.archiveFileName)
+            throw MocapArchiveReaderError.missingArchive(Self.archiveFileName)
         }
         try self.init(archiveURL: archiveURL, includeTracks: includeTracks, includeFace: includeFace)
     }
@@ -98,8 +98,8 @@ public struct CoMotionArchiveReader: Sendable
     {
         let file = archiveURL.resolvingSymlinksInPath()
         let properties = try file.resourceValues(forKeys: [.fileSizeKey])
-        guard let size = properties.fileSize, size <= CoMotionArchiveFormat.maximumArchiveByteCount
-        else { throw CoMotionArchiveReaderError.exceedsSizeLimit }
+        guard let size = properties.fileSize, size <= MocapArchiveFormat.maximumArchiveByteCount
+        else { throw MocapArchiveReaderError.exceedsSizeLimit }
         let companion = includeTracks && file.lastPathComponent == Self.archiveFileName
             ? file.deletingLastPathComponent().appending(path: RigMotionTracks.fileName) : nil
         let faceFile = includeFace && file.lastPathComponent == Self.archiveFileName
@@ -114,18 +114,18 @@ public struct CoMotionArchiveReader: Sendable
 
     private init(data: Data, companion: URL?, faceFile: URL?) throws
     {
-        guard data.count <= CoMotionArchiveFormat.maximumArchiveByteCount else
+        guard data.count <= MocapArchiveFormat.maximumArchiveByteCount else
         {
-            throw CoMotionArchiveReaderError.exceedsSizeLimit
+            throw MocapArchiveReaderError.exceedsSizeLimit
         }
 
         var reader = BinaryReader(data: data)
-        guard try reader.readUInt32() == CoMotionArchiveFormat.magic else
+        guard try reader.readUInt32() == MocapArchiveFormat.magic else
         {
-            throw CoMotionArchiveReaderError.invalidHeader("magic changed")
+            throw MocapArchiveReaderError.invalidHeader("magic changed")
         }
         let version = try reader.readUInt32()
-        if version == CoMotionArchiveFormat.rigFormatVersion
+        if version == MocapArchiveFormat.rigFormatVersion
         {
             do
             {
@@ -135,7 +135,7 @@ public struct CoMotionArchiveReader: Sendable
                 {
                     let decoded = try RigMotionArchiveCodec.decode(data).archive
                     guard byteCount <= RigMotionTracks.maximumByteCount(frameCount: decoded.count)
-                    else { throw CoMotionArchiveReaderError.invalidHeader("tracks.bin exceeds the limit for this recording.") }
+                    else { throw MocapArchiveReaderError.invalidHeader("tracks.bin exceeds the limit for this recording.") }
                     let trackData = try Data(contentsOf: companion, options: .mappedIfSafe)
                     let tracks = try RigMotionTracks.decode(trackData, poseData: data, poses: decoded)
                     rigFrames = .tracked(decoded, tracks)
@@ -156,17 +156,17 @@ public struct CoMotionArchiveReader: Sendable
             {
                 switch error
                 {
-                    case let .invalidHeader(message): throw CoMotionArchiveReaderError.invalidHeader(message)
-                    case let .invalidMetadata(message): throw CoMotionArchiveReaderError.invalidMetadata(message)
-                    case let .invalidFrame(message): throw CoMotionArchiveReaderError.invalidFrame(message)
-                    case let .invalidPerson(message): throw CoMotionArchiveReaderError.invalidPerson(message)
-                    case .truncated: throw CoMotionArchiveReaderError.truncated
-                    case .exceedsSizeLimit: throw CoMotionArchiveReaderError.exceedsSizeLimit
+                    case let .invalidHeader(message): throw MocapArchiveReaderError.invalidHeader(message)
+                    case let .invalidMetadata(message): throw MocapArchiveReaderError.invalidMetadata(message)
+                    case let .invalidFrame(message): throw MocapArchiveReaderError.invalidFrame(message)
+                    case let .invalidPerson(message): throw MocapArchiveReaderError.invalidPerson(message)
+                    case .truncated: throw MocapArchiveReaderError.truncated
+                    case .exceedsSizeLimit: throw MocapArchiveReaderError.exceedsSizeLimit
                 }
             }
             if let faceFile, let size = try Self.companionSize(faceFile), let rigFrames
             {
-                faceTrack = try CoMotionFaceTrack(file: faceFile, size: size, poses: data, metadata: metadata, count: frameCount) { frame in
+                faceTrack = try MocapFaceTrack(file: faceFile, size: size, poses: data, metadata: metadata, count: frameCount) { frame in
                     guard case let .available(people) = try rigFrames.frame(frame).status else { return 0 }
                     return people.count
                 }
@@ -180,17 +180,17 @@ public struct CoMotionArchiveReader: Sendable
         }
         rigFrames = nil
         faceTrack = nil
-        guard version == CoMotionArchiveFormat.formatVersion else
+        guard version == MocapArchiveFormat.formatVersion else
         {
-            throw CoMotionArchiveReaderError.invalidHeader("format version changed")
+            throw MocapArchiveReaderError.invalidHeader("format version changed")
         }
-        guard try reader.readUInt32() == UInt32(CoMotionArchiveFormat.headerByteCount) else
+        guard try reader.readUInt32() == UInt32(MocapArchiveFormat.headerByteCount) else
         {
-            throw CoMotionArchiveReaderError.invalidHeader("header size changed")
+            throw MocapArchiveReaderError.invalidHeader("header size changed")
         }
-        guard try reader.readUInt32() == CoMotionArchiveFormat.frameRecordVersion else
+        guard try reader.readUInt32() == MocapArchiveFormat.frameRecordVersion else
         {
-            throw CoMotionArchiveReaderError.invalidHeader("frame record version changed")
+            throw MocapArchiveReaderError.invalidHeader("frame record version changed")
         }
 
         let videoSourceID = try reader.readUUID()
@@ -201,15 +201,15 @@ public struct CoMotionArchiveReader: Sendable
         let storedFrameCount = Int(try reader.readUInt32())
         let resizingModeIdentifier = try reader.readUInt64()
         let frameRateConversionModeIdentifier = try reader.readUInt64()
-        guard try reader.readUInt32() == CoMotionArchiveFormat.meshSchemaVersion else
+        guard try reader.readUInt32() == MocapArchiveFormat.meshSchemaVersion else
         {
-            throw CoMotionArchiveReaderError.invalidHeader("mesh schema version changed")
+            throw MocapArchiveReaderError.invalidHeader("mesh schema version changed")
         }
         let modelCompatibilityVersion = try reader.readUInt32()
         let smplCompatibilityVersion = try reader.readUInt32()
-        guard try reader.readUInt32() == UInt32(CoMotionArchiveFormat.maximumPeoplePerFrame) else
+        guard try reader.readUInt32() == UInt32(MocapArchiveFormat.maximumPeoplePerFrame) else
         {
-            throw CoMotionArchiveReaderError.invalidHeader("maximum person count changed")
+            throw MocapArchiveReaderError.invalidHeader("maximum person count changed")
         }
         let completedFrameCount = Int(try reader.readUInt32())
         let storedFailedFrameCount = Int(try reader.readUInt32())
@@ -217,46 +217,46 @@ public struct CoMotionArchiveReader: Sendable
         let frameDataOffset = try reader.readUInt64()
         guard try reader.readUInt64() == 0 else
         {
-            throw CoMotionArchiveReaderError.invalidHeader("reserved bytes are not zero")
+            throw MocapArchiveReaderError.invalidHeader("reserved bytes are not zero")
         }
 
-        guard reader.offset == CoMotionArchiveFormat.headerByteCount,
-              frameIndexOffset == UInt64(CoMotionArchiveFormat.headerByteCount)
+        guard reader.offset == MocapArchiveFormat.headerByteCount,
+              frameIndexOffset == UInt64(MocapArchiveFormat.headerByteCount)
         else
         {
-            throw CoMotionArchiveReaderError.invalidHeader("frame index offset changed")
+            throw MocapArchiveReaderError.invalidHeader("frame index offset changed")
         }
         guard storedFrameCount > 0,
-              storedFrameCount <= CoMotionArchiveFormat.maximumFrameCount,
+              storedFrameCount <= MocapArchiveFormat.maximumFrameCount,
               completedFrameCount == storedFrameCount
         else
         {
-            throw CoMotionArchiveReaderError.invalidMetadata("invalid or incomplete frame count")
+            throw MocapArchiveReaderError.invalidMetadata("invalid or incomplete frame count")
         }
         guard encodedWidth > 0,
-              encodedWidth <= CoMotionArchiveFormat.maximumDimension,
+              encodedWidth <= MocapArchiveFormat.maximumDimension,
               encodedHeight > 0,
-              encodedHeight <= CoMotionArchiveFormat.maximumDimension
+              encodedHeight <= MocapArchiveFormat.maximumDimension
         else
         {
-            throw CoMotionArchiveReaderError.invalidMetadata("encoded dimensions are outside the supported range")
+            throw MocapArchiveReaderError.invalidMetadata("encoded dimensions are outside the supported range")
         }
         guard encodedFrameRate.isFinite,
               encodedFrameRate > 0,
-              encodedFrameRate <= CoMotionArchiveFormat.maximumFrameRate
+              encodedFrameRate <= MocapArchiveFormat.maximumFrameRate
         else
         {
-            throw CoMotionArchiveReaderError.invalidMetadata("encoded frame rate is outside the supported range")
+            throw MocapArchiveReaderError.invalidMetadata("encoded frame rate is outside the supported range")
         }
-        guard modelCompatibilityVersion == CoMotionArchiveFormat.modelCompatibilityVersion,
-              smplCompatibilityVersion == CoMotionArchiveFormat.smplCompatibilityVersion
+        guard modelCompatibilityVersion == MocapArchiveFormat.modelCompatibilityVersion,
+              smplCompatibilityVersion == MocapArchiveFormat.smplCompatibilityVersion
         else
         {
-            throw CoMotionArchiveReaderError.invalidMetadata("compatibility versions changed")
+            throw MocapArchiveReaderError.invalidMetadata("compatibility versions changed")
         }
 
         let (frameIndexByteCount, indexOverflow) = storedFrameCount.multipliedReportingOverflow(by: 8)
-        let (expectedFrameDataOffset, offsetOverflow) = CoMotionArchiveFormat.headerByteCount
+        let (expectedFrameDataOffset, offsetOverflow) = MocapArchiveFormat.headerByteCount
             .addingReportingOverflow(frameIndexByteCount)
         guard indexOverflow == false,
               offsetOverflow == false,
@@ -264,7 +264,7 @@ public struct CoMotionArchiveReader: Sendable
               expectedFrameDataOffset <= data.count
         else
         {
-            throw CoMotionArchiveReaderError.invalidHeader("frame data offset changed")
+            throw MocapArchiveReaderError.invalidHeader("frame data offset changed")
         }
 
         var decodedFrameOffsets: [Int] = []
@@ -274,13 +274,13 @@ public struct CoMotionArchiveReader: Sendable
             let frameOffset = try reader.readUInt64()
             guard frameOffset <= UInt64(Int.max) else
             {
-                throw CoMotionArchiveReaderError.exceedsSizeLimit
+                throw MocapArchiveReaderError.exceedsSizeLimit
             }
             decodedFrameOffsets.append(Int(frameOffset))
         }
         guard reader.offset == expectedFrameDataOffset else
         {
-            throw CoMotionArchiveReaderError.invalidHeader("frame index size changed")
+            throw MocapArchiveReaderError.invalidHeader("frame index size changed")
         }
 
         var validatedFailedFrameCount = 0
@@ -297,7 +297,7 @@ public struct CoMotionArchiveReader: Sendable
                 frameEnd <= data.count
             else
             {
-                throw CoMotionArchiveReaderError.invalidFrame(
+                throw MocapArchiveReaderError.invalidFrame(
                     "offset for frame \(frameIndex) is invalid"
                 )
             }
@@ -306,7 +306,7 @@ public struct CoMotionArchiveReader: Sendable
             let sourceFrameIndexValue = try frameReader.readUInt64()
             guard sourceFrameIndexValue <= UInt64(Int.max) else
             {
-                throw CoMotionArchiveReaderError.invalidFrame("source frame index exceeds Int")
+                throw MocapArchiveReaderError.invalidFrame("source frame index exceeds Int")
             }
             let sourceFrameIndex = Int(sourceFrameIndexValue)
             let status = try frameReader.readUInt32()
@@ -314,18 +314,18 @@ public struct CoMotionArchiveReader: Sendable
             let payloadByteCountValue = try frameReader.readUInt64()
             guard payloadByteCountValue <= UInt64(Int.max) else
             {
-                throw CoMotionArchiveReaderError.invalidFrame("payload size exceeds Int")
+                throw MocapArchiveReaderError.invalidFrame("payload size exceeds Int")
             }
             let payloadByteCount = Int(payloadByteCountValue)
             guard ordinal == frameIndex else
             {
-                throw CoMotionArchiveReaderError.invalidFrame(
+                throw MocapArchiveReaderError.invalidFrame(
                     "ordinal \(ordinal) does not match position \(frameIndex)"
                 )
             }
             if let previousSourceFrameIndex, sourceFrameIndex < previousSourceFrameIndex
             {
-                throw CoMotionArchiveReaderError.invalidFrame(
+                throw MocapArchiveReaderError.invalidFrame(
                     "source frame indexes are not nondecreasing"
                 )
             }
@@ -333,58 +333,58 @@ public struct CoMotionArchiveReader: Sendable
 
             switch status
             {
-                case CoMotionArchiveFormat.availableStatus:
-                    guard personCount <= CoMotionArchiveFormat.maximumPeoplePerFrame,
-                          payloadByteCount == personCount * CoMotionArchiveFormat.personRecordByteCount
+                case MocapArchiveFormat.availableStatus:
+                    guard personCount <= MocapArchiveFormat.maximumPeoplePerFrame,
+                          payloadByteCount == personCount * MocapArchiveFormat.personRecordByteCount
                     else
                     {
-                        throw CoMotionArchiveReaderError.invalidFrame("available payload size changed")
+                        throw MocapArchiveReaderError.invalidFrame("available payload size changed")
                     }
                     for _ in 0 ..< personCount
                     {
                         let confidence = try frameReader.readFloat()
                         guard confidence.isFinite, confidence >= 0, confidence <= 1 else
                         {
-                            throw CoMotionArchiveReaderError.invalidPerson(
+                            throw MocapArchiveReaderError.invalidPerson(
                                 "confidence must be finite and between zero and one"
                             )
                         }
-                        for _ in 0 ..< CoMotionMeshParameters.totalFloatCount
+                        for _ in 0 ..< MocapMeshParameters.totalFloatCount
                         {
                             guard try frameReader.readFloat().isFinite else
                             {
-                                throw CoMotionArchiveReaderError.invalidPerson(
+                                throw MocapArchiveReaderError.invalidPerson(
                                     "mesh parameters contain a non-finite value"
                                 )
                             }
                         }
                     }
-                case CoMotionArchiveFormat.failedStatus:
+                case MocapArchiveFormat.failedStatus:
                     guard personCount == 0, payloadByteCount == 4,
-                          CoMotionFrameFailureCode(rawValue: try frameReader.readUInt32()) != nil
+                          MocapFrameFailureCode(rawValue: try frameReader.readUInt32()) != nil
                     else
                     {
-                        throw CoMotionArchiveReaderError.invalidFrame("failed frame payload changed")
+                        throw MocapArchiveReaderError.invalidFrame("failed frame payload changed")
                     }
                     validatedFailedFrameCount += 1
                 default:
-                    throw CoMotionArchiveReaderError.invalidFrame("status \(status) is unknown")
+                    throw MocapArchiveReaderError.invalidFrame("status \(status) is unknown")
             }
             guard frameReader.offset == frameEnd else
             {
-                throw CoMotionArchiveReaderError.invalidFrame(
+                throw MocapArchiveReaderError.invalidFrame(
                     "payload size does not match frame boundary"
                 )
             }
         }
         guard validatedFailedFrameCount == storedFailedFrameCount else
         {
-            throw CoMotionArchiveReaderError.invalidHeader("failed frame count changed")
+            throw MocapArchiveReaderError.invalidHeader("failed frame count changed")
         }
 
         self.data = data
         formatVersion = version
-        metadata = CoMotionArchiveMetadata(
+        metadata = MocapArchiveMetadata(
             videoSourceID: videoSourceID,
             encodedArtifactGeneration: encodedArtifactGeneration,
             encodedWidth: encodedWidth,
@@ -407,7 +407,7 @@ public struct CoMotionArchiveReader: Sendable
         {
             let properties = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
             guard properties.isRegularFile == true, let size = properties.fileSize
-            else { throw CoMotionArchiveReaderError.invalidHeader("Expected a regular \(url.lastPathComponent) file.") }
+            else { throw MocapArchiveReaderError.invalidHeader("Expected a regular \(url.lastPathComponent) file.") }
             return size
         }
         catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile
@@ -417,9 +417,9 @@ public struct CoMotionArchiveReader: Sendable
     }
 
     /// Legacy mesh data can also drive a mapped rig. Compact records never synthesize body shape.
-    public func rigPeople(at frameIndex: Int) throws -> [CoMotionRigPerson]
+    public func rigPeople(at frameIndex: Int) throws -> [MocapRigPerson]
     {
-        guard (0 ..< frameCount).contains(frameIndex) else { throw CoMotionArchiveReaderError.frameOutOfRange(frameIndex) }
+        guard (0 ..< frameCount).contains(frameIndex) else { throw MocapArchiveReaderError.frameOutOfRange(frameIndex) }
         guard let rigFrames else
         {
             guard case let .available(people) = try frameAtIndex(frameIndex).status else { return [] }
@@ -428,17 +428,17 @@ public struct CoMotionArchiveReader: Sendable
         guard case let .available(people) = try rigFrames.frame(frameIndex).status else { return [] }
         let face = faceTrack?.sample(frameIndex)
         return people.enumerated().map { index, person in
-            CoMotionRigPerson(confidence: person.confidence, skinningTransforms: person.skinningTransforms,
+            MocapRigPerson(confidence: person.confidence, skinningTransforms: person.skinningTransforms,
                               translation: person.translation, faceWeights: index == face?.person ? face?.weights : nil)
         }
     }
 
-    public func frameAtIndex(_ frameIndex: Int) throws -> CoMotionFrame
+    public func frameAtIndex(_ frameIndex: Int) throws -> MocapFrame
     {
-        guard formatVersion == CoMotionArchiveFormat.formatVersion else { throw CoMotionArchiveReaderError.requiresCharacterModel }
+        guard formatVersion == MocapArchiveFormat.formatVersion else { throw MocapArchiveReaderError.requiresCharacterModel }
         guard frameOffsets.indices.contains(frameIndex) else
         {
-            throw CoMotionArchiveReaderError.frameOutOfRange(frameIndex)
+            throw MocapArchiveReaderError.frameOutOfRange(frameIndex)
         }
         let frameEnd = frameIndex + 1 < frameCount ? frameOffsets[frameIndex + 1] : data.count
         var reader = BinaryReader(data: data, offset: frameOffsets[frameIndex], limit: frameEnd)
@@ -448,29 +448,29 @@ public struct CoMotionArchiveReader: Sendable
         let personCount = Int(try reader.readUInt32())
         _ = try reader.readUInt64()
 
-        let frameStatus: CoMotionFrameStatus
+        let frameStatus: MocapFrameStatus
         switch status
         {
-            case CoMotionArchiveFormat.availableStatus:
-                var people: [CoMotionFramePerson] = []
+            case MocapArchiveFormat.availableStatus:
+                var people: [MocapFramePerson] = []
                 people.reserveCapacity(personCount)
                 for _ in 0 ..< personCount
                 {
                     let confidence = try reader.readFloat()
                     do
                     {
-                        let parameters = try CoMotionMeshParameters(
-                            betas: reader.readFloats(CoMotionMeshParameters.betaCount),
-                            poseFeature: reader.readFloats(CoMotionMeshParameters.poseFeatureCount),
+                        let parameters = try MocapMeshParameters(
+                            betas: reader.readFloats(MocapMeshParameters.betaCount),
+                            poseFeature: reader.readFloats(MocapMeshParameters.poseFeatureCount),
                             skinningTransforms: reader.readFloats(
-                                CoMotionMeshParameters.skinningTransformCount
+                                MocapMeshParameters.skinningTransformCount
                             ),
                             translation: reader.readFloats(
-                                CoMotionMeshParameters.translationCount
+                                MocapMeshParameters.translationCount
                             )
                         )
                         people.append(
-                            CoMotionFramePerson(
+                            MocapFramePerson(
                                 confidence: confidence,
                                 meshParameters: parameters
                             )
@@ -478,25 +478,25 @@ public struct CoMotionArchiveReader: Sendable
                     }
                     catch
                     {
-                        throw CoMotionArchiveReaderError.invalidPerson(
+                        throw MocapArchiveReaderError.invalidPerson(
                             error.localizedDescription
                         )
                     }
                 }
                 frameStatus = .available(people)
-            case CoMotionArchiveFormat.failedStatus:
-                guard let failureCode = CoMotionFrameFailureCode(
+            case MocapArchiveFormat.failedStatus:
+                guard let failureCode = MocapFrameFailureCode(
                     rawValue: try reader.readUInt32()
                 )
                 else
                 {
-                    throw CoMotionArchiveReaderError.invalidFrame("unknown failure code")
+                    throw MocapArchiveReaderError.invalidFrame("unknown failure code")
                 }
                 frameStatus = .failed(failureCode)
             default:
-                throw CoMotionArchiveReaderError.invalidFrame("unknown status")
+                throw MocapArchiveReaderError.invalidFrame("unknown status")
         }
-        return CoMotionFrame(
+        return MocapFrame(
             videoFrameOrdinal: ordinal,
             sourceFrameIndex: sourceFrameIndex,
             status: frameStatus
@@ -542,7 +542,7 @@ private struct BinaryReader
     {
         guard offset >= 0, offset <= limit, 4 <= limit - offset else
         {
-            throw CoMotionArchiveReaderError.truncated
+            throw MocapArchiveReaderError.truncated
         }
         let value = data.withUnsafeBytes
         { bytes in
@@ -556,7 +556,7 @@ private struct BinaryReader
     {
         guard offset >= 0, offset <= limit, 8 <= limit - offset else
         {
-            throw CoMotionArchiveReaderError.truncated
+            throw MocapArchiveReaderError.truncated
         }
         let value = data.withUnsafeBytes
         { bytes in
@@ -586,7 +586,7 @@ private struct BinaryReader
     {
         guard offset >= 0, offset <= limit, 16 <= limit - offset else
         {
-            throw CoMotionArchiveReaderError.truncated
+            throw MocapArchiveReaderError.truncated
         }
         let bytes = data.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: offset, as: uuid_t.self) }
         offset += 16

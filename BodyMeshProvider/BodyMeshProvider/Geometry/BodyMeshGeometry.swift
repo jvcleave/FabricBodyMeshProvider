@@ -23,13 +23,13 @@ enum BodyMeshGeometryError: LocalizedError
 
 final class BodyMeshGeometry: SatinGeometry
 {
-    private var reconstructionWorkspace = CoMotionMeshReconstructionWorkspace()
-    private var blendShapeWorkspace = CoMotionBlendShapeWorkspace()
+    private var reconstructionWorkspace = MocapMeshReconstructionWorkspace()
+    private var blendShapeWorkspace = MocapBlendShapeWorkspace()
     private var reusableVertices: [SatinVertex] = []
     private var defaultHumanTopology: (bodyCount: Int, triangles: [TriangleIndices])?
     private var cachedTrianglesByBodyCount: [Int: [TriangleIndices]] = [:]
     private var preparedGeometryData = createGeometryData()
-    private var skinningMesh: CoMotionSkinningMesh?
+    private var skinningMesh: MocapSkinningMesh?
     private var skinnedBodyCount = 0
     private var skinningElements: ElementBuffer?
     private var skinningMatrices: [simd_float4x4] = []
@@ -41,7 +41,7 @@ final class BodyMeshGeometry: SatinGeometry
     }
 
     /// The geometry port exposes the default Human's deformed positions, normals and UVs.
-    func replaceDefaultHumanBodies(_ people: [CoMotionRigPerson], model: CharacterModelImport) throws
+    func replaceDefaultHumanBodies(_ people: [MocapRigPerson], model: CharacterModelImport) throws
     {
         guard !people.isEmpty else
         {
@@ -100,8 +100,8 @@ final class BodyMeshGeometry: SatinGeometry
     }
 
     func replaceBodies(
-        _ people: [CoMotionFramePerson],
-        reconstructor: CoMotionMeshReconstructor
+        _ people: [MocapFramePerson],
+        reconstructor: MocapMeshReconstructor
     ) throws
     {
         if people.allSatisfy({ Self.canSkinOnGPU($0.meshParameters) })
@@ -126,13 +126,13 @@ final class BodyMeshGeometry: SatinGeometry
     private func replaceMeshes<Source: Sequence>(
         from sources: Source,
         expectedBodyCount: Int,
-        reconstructMesh: (Source.Element) throws -> CoMotionBodyMesh
+        reconstructMesh: (Source.Element) throws -> MocapBodyMesh
     ) throws
     {
         disableSkinning()
         reusableVertices.removeAll(keepingCapacity: true)
         reusableVertices.reserveCapacity(
-            expectedBodyCount * CoMotionMeshReconstructor.vertexCount
+            expectedBodyCount * MocapMeshReconstructor.vertexCount
         )
 
         var baseTriangleIndices: [UInt32]?
@@ -141,8 +141,8 @@ final class BodyMeshGeometry: SatinGeometry
         {
             let mesh = try reconstructMesh(source)
             guard mesh.vertices.count == mesh.normals.count,
-                  mesh.vertices.count == CoMotionMeshReconstructor.vertexCount,
-                  mesh.triangleIndices.count == CoMotionMeshReconstructor.triangleCount * 3,
+                  mesh.vertices.count == MocapMeshReconstructor.vertexCount,
+                  mesh.triangleIndices.count == MocapMeshReconstructor.triangleCount * 3,
                   baseTriangleIndices == nil || baseTriangleIndices == mesh.triangleIndices
             else
             {
@@ -185,7 +185,7 @@ final class BodyMeshGeometry: SatinGeometry
 
     /// Archive transforms are row-major affine matrices. Projective data still
     /// needs the CPU path's per-vertex homogeneous divide.
-    private static func canSkinOnGPU(_ parameters: CoMotionMeshParameters) -> Bool
+    private static func canSkinOnGPU(_ parameters: MocapMeshParameters) -> Bool
     {
         let matrices = parameters.skinningTransforms
         for row in stride(from: 12, to: matrices.count, by: 16)
@@ -199,8 +199,8 @@ final class BodyMeshGeometry: SatinGeometry
 
     private func replaceSkinnedMeshes<People: Collection>(
         from people: People,
-        reconstructor: CoMotionMeshReconstructor
-    ) throws where People.Element == CoMotionMeshParameters
+        reconstructor: MocapMeshReconstructor
+    ) throws where People.Element == MocapMeshParameters
     {
         guard people.isEmpty == false else
         {
@@ -211,8 +211,8 @@ final class BodyMeshGeometry: SatinGeometry
         let skinningMesh = try self.skinningMesh ?? reconstructor.makeSkinningMesh()
         self.skinningMesh = skinningMesh
         let bodyCount = people.count
-        let vertexCount = CoMotionMeshReconstructor.vertexCount
-        let jointCount = CoMotionMeshParameters.jointCount
+        let vertexCount = MocapMeshReconstructor.vertexCount
+        let jointCount = MocapMeshParameters.jointCount
 
         reusableVertices.removeAll(keepingCapacity: true)
         reusableVertices.reserveCapacity(bodyCount * vertexCount)
@@ -229,7 +229,7 @@ final class BodyMeshGeometry: SatinGeometry
                 let position = Self.fabricCoordinates(SIMD3(positions[offset], positions[offset + 1], positions[offset + 2]))
                 guard position.x.isFinite, position.y.isFinite, position.z.isFinite else
                 {
-                    throw CoMotionMeshReconstructionError.nonFiniteVertex
+                    throw MocapMeshReconstructionError.nonFiniteVertex
                 }
                 bodyBounds.min = simd_min(bodyBounds.min, position)
                 bodyBounds.max = simd_max(bodyBounds.max, position)
@@ -248,7 +248,7 @@ final class BodyMeshGeometry: SatinGeometry
                       jointBounds.max.x.isFinite, jointBounds.max.y.isFinite, jointBounds.max.z.isFinite
                 else
                 {
-                    throw CoMotionMeshReconstructionError.nonFiniteVertex
+                    throw MocapMeshReconstructionError.nonFiniteVertex
                 }
                 frameBounds = mergeBounds(frameBounds, jointBounds)
             }
@@ -352,7 +352,7 @@ final class BodyMeshGeometry: SatinGeometry
         SIMD3(vector.x, -vector.y, -vector.z)
     }
 
-    private func appendSkinningMatrices(_ parameters: CoMotionMeshParameters) throws
+    private func appendSkinningMatrices(_ parameters: MocapMeshParameters) throws
     {
         let matrices = parameters.skinningTransforms
         let translation = parameters.translation
@@ -365,7 +365,7 @@ final class BodyMeshGeometry: SatinGeometry
             )
             guard translated.x.isFinite, translated.y.isFinite, translated.z.isFinite else
             {
-                throw CoMotionMeshReconstructionError.nonFiniteSkinningTransform
+                throw MocapMeshReconstructionError.nonFiniteSkinningTransform
             }
             // Change basis on both sides of the joint transform. Add the
             // archive translation in Fabric coordinates after skinning.
@@ -418,10 +418,10 @@ final class BodyMeshGeometry: SatinGeometry
         }
 
         var triangles: [TriangleIndices] = []
-        triangles.reserveCapacity(bodyCount * CoMotionMeshReconstructor.triangleCount)
+        triangles.reserveCapacity(bodyCount * MocapMeshReconstructor.triangleCount)
         for bodyIndex in 0 ..< bodyCount
         {
-            let vertexOffset = UInt32(bodyIndex * CoMotionMeshReconstructor.vertexCount)
+            let vertexOffset = UInt32(bodyIndex * MocapMeshReconstructor.vertexCount)
             for triangleStart in stride(
                 from: baseTriangleIndices.startIndex,
                 to: baseTriangleIndices.endIndex,

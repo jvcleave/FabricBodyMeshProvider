@@ -33,7 +33,7 @@ enum BodyMeshPlaybackPorts
                         "Maximum Bodies",
                         1,
                         1,
-                        CoMotionArchiveFormat.maximumRigPeoplePerFrame,
+                        MocapArchiveFormat.maximumRigPeoplePerFrame,
                         .inputfield,
                         "Maximum number of highest-confidence bodies to output"
                     )

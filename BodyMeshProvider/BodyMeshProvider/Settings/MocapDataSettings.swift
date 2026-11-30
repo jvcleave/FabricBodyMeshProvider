@@ -1,7 +1,7 @@
 import Fabric
 import Foundation
 
-public struct CoMotionDataSettings: NodeSettings
+public struct MocapDataSettings: NodeSettings
 {
     public var motionArchiveURL: URL?
     var storeAbsoluteArchivePath: Bool?

@@ -976,7 +976,7 @@
       }
     },
     {
-      "type" : "com.jvclabs.BodyMeshProvider\/CoMotionDataNode",
+      "type" : "com.jvclabs.BodyMeshProvider\/MocapDataNode",
       "value" : {
         "nodeOffset" : [
           -145,
@@ -1068,7 +1068,7 @@
             }
           },
           {
-            "name" : "outputCoMotionFrame",
+            "name" : "outputMocapFrame",
             "payload" : {
               "type" : "Dictionary of Array of Float",
               "isParameterPort" : false,
@@ -1575,7 +1575,7 @@
             }
           },
           {
-            "name" : "inputCoMotionFrame",
+            "name" : "inputMocapFrame",
             "payload" : {
               "type" : "Dictionary of Array of Float",
               "isParameterPort" : false,
@@ -2067,7 +2067,7 @@
             }
           },
           {
-            "name" : "inputCoMotionFrame",
+            "name" : "inputMocapFrame",
             "payload" : {
               "type" : "Dictionary of Array of Float",
               "isParameterPort" : false,
@@ -2153,7 +2153,7 @@
             }
           },
           {
-            "name" : "inputCoMotionFrame",
+            "name" : "inputMocapFrame",
             "payload" : {
               "type" : "Dictionary of Array of Float",
               "isParameterPort" : false,

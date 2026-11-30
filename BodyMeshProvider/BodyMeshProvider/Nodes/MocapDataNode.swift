@@ -6,7 +6,7 @@ import Satin
 import SwiftUI
 import os
 
-public final class CoMotionDataNode: Node
+public final class MocapDataNode: Node
 {
     public override class var name: String { "Motion Data" }
     public override class var nodeType: Node.NodeType { .Utility }
@@ -16,7 +16,7 @@ public final class CoMotionDataNode: Node
 
     private struct SourceRequest: Equatable, Sendable
     {
-        var settings: CoMotionDataSettings
+        var settings: MocapDataSettings
         var revision: UInt64 = 0
     }
 
@@ -26,7 +26,7 @@ public final class CoMotionDataNode: Node
     private var archive: MotionRecording?
     private var lastFrameIndex: Int?
 
-    private var outputCoMotionFrame: NodePort<CoMotionFramePayload.Values> { port(named: "outputCoMotionFrame") }
+    private var outputMocapFrame: NodePort<MocapFramePayload.Values> { port(named: "outputMocapFrame") }
     private var outputSourceSize: NodePort<SIMD2<Float>> { port(named: "outputSourceSize") }
 
     public override func deriveSubtitle() -> String?
@@ -43,8 +43,8 @@ public final class CoMotionDataNode: Node
     {
         super.registerPorts(context: context) + BodyMeshPlaybackPorts.timingInputs() + [
             (
-                "outputCoMotionFrame",
-                NodePort<CoMotionFramePayload.Values>(
+                "outputMocapFrame",
+                NodePort<MocapFramePayload.Values>(
                     name: "Motion Frame",
                     kind: .Outlet,
                     description: "CoMotion detections or a Creator BVH joint pose for the selected frame"
@@ -69,14 +69,14 @@ public final class CoMotionDataNode: Node
 
     public required init(from decoder: Decoder) throws
     {
-        let settings = try CoMotionDataSettings(from: decoder)
+        let settings = try MocapDataSettings(from: decoder)
         sourceRequest = OSAllocatedUnfairLock(initialState: SourceRequest(settings: settings))
         try super.init(from: decoder)
     }
 
     public override func apply(_ settings: any NodeSettings)
     {
-        guard let settings = settings as? CoMotionDataSettings else { return }
+        guard let settings = settings as? MocapDataSettings else { return }
         let directory = graph?.fileReferenceBaseURL
         let archiveURL = settings.resolvingArchive(relativeTo: directory).motionArchiveURL
         sourceRequest.withLock { request in
@@ -164,11 +164,11 @@ public final class CoMotionDataNode: Node
             lastFrameIndex = index
             let values = try archive.values(frameIndex: index)
             guard sourceRequest.withLock({ $0.revision == request.revision }) else { return }
-            outputCoMotionFrame.send(values)
+            outputMocapFrame.send(values)
         }
         catch
         {
-            outputCoMotionFrame.send(nil)
+            outputMocapFrame.send(nil)
             guard sourceRequest.withLock({ $0.revision == request.revision }) else { return }
             throw FabricError(.execution(.failed), severity: .recoverable, message: error.localizedDescription, underlyingError: error)
         }
@@ -178,7 +178,7 @@ public final class CoMotionDataNode: Node
     {
         archive = nil
         lastFrameIndex = nil
-        outputCoMotionFrame.send(nil)
+        outputMocapFrame.send(nil)
         outputSourceSize.send(nil)
     }
 }

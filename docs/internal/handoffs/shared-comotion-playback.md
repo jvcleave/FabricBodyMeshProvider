@@ -65,7 +65,7 @@ via ports. Body Mesh View Group retains the legacy subgraph implementation.
 
 - `BodyMeshProvider/BodyMeshProvider/Nodes/BodyMeshCharacterNode.swift` owns local playback and posing.
 - `BodyMeshProvider/BodyMeshProvider/Playback/BodyMeshFrameSelection.swift` resolves time and selects detections.
-- `BodyMeshProviderCore/Sources/BodyMeshProviderCore/Archive/CoMotionArchiveReader.swift` validates and samples archives.
+- `BodyMeshProviderCore/Sources/BodyMeshProviderCore/Archive/MocapArchiveReader.swift` validates and samples archives.
 
 ## Verification
 

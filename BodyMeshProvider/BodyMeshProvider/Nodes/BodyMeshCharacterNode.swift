@@ -36,10 +36,10 @@ public class BodyMeshCharacterNode: ObjectNode<Object>
     private var attemptedArchive: FileRequest?
     private lazy var sceneObject = Object(context: context, label: Self.name)
     private var importedCharacter: CharacterModelRenderable?
-    private var archive: CoMotionArchiveReader?
+    private var archive: MocapArchiveReader?
     private var usesSharedMotion = false
     private var didReadSharedFrame = false
-    private var sharedFrame: CoMotionFramePayload?
+    private var sharedFrame: MocapFramePayload?
     private var lastFrame: BodyMeshFrameSelection?
     private var didPrepareReferencePose = false
 
@@ -65,8 +65,8 @@ public class BodyMeshCharacterNode: ObjectNode<Object>
                 NodePort<String>(name: "Character", kind: .Outlet, description: "Model reference for Character Inspector or Performer Stage")
             ),
             (
-                "inputCoMotionFrame",
-                NodePort<CoMotionFramePayload.Values>(
+                "inputMocapFrame",
+                NodePort<MocapFramePayload.Values>(
                     name: "Motion Frame",
                     kind: .Inlet,
                     description: "Shared motion frame from Motion Data"
@@ -76,7 +76,7 @@ public class BodyMeshCharacterNode: ObjectNode<Object>
     }
 
     public var outputCharacter: NodePort<String> { port(named: "outputCharacter") }
-    private var inputCoMotionFrame: NodePort<CoMotionFramePayload.Values> { port(named: "inputCoMotionFrame") }
+    private var inputMocapFrame: NodePort<MocapFramePayload.Values> { port(named: "inputMocapFrame") }
 
     public var outputDetectedBodies: NodePort<Int> { port(named: "outputDetectedBodies") }
     public var outputBodies: NodePort<Int> { port(named: "outputBodies") }
@@ -224,7 +224,7 @@ public class BodyMeshCharacterNode: ObjectNode<Object>
         let modelURL = settings.characterModelURL ?? (usesDefaultHuman ? BodyMeshProviderResources.defaultHumanURL : nil)
         outputCharacter.send(modelURL?.absoluteString)
         // A published inlet can receive a value from an enclosing Sub Graph.
-        let usesSharedInput = inputCoMotionFrame.published || !inputCoMotionFrame.connectedOutlets.isEmpty
+        let usesSharedInput = inputMocapFrame.published || !inputMocapFrame.connectedOutlets.isEmpty
         if usesSharedMotion != usesSharedInput
         {
             usesSharedMotion = usesSharedInput
@@ -283,7 +283,7 @@ public class BodyMeshCharacterNode: ObjectNode<Object>
                     }
                     else
                     {
-                        let people: [CoMotionRigPerson]
+                        let people: [MocapRigPerson]
                         if let sharedFrame { people = sharedFrame.people }
                         else if let archive { people = try archive.rigPeople(at: selection.frameIndex) }
                         else { people = [] }
@@ -357,17 +357,17 @@ public class BodyMeshCharacterNode: ObjectNode<Object>
 
     private func updateSharedFrame() throws
     {
-        guard !didReadSharedFrame || inputCoMotionFrame.valueDidChange else { return }
+        guard !didReadSharedFrame || inputMocapFrame.valueDidChange else { return }
         didReadSharedFrame = true
         lastFrame = nil
         sharedFrame = nil
-        guard let values = inputCoMotionFrame.value, !values.isEmpty else
+        guard let values = inputMocapFrame.value, !values.isEmpty else
         {
             clearPose()
             publishMotionMetadata()
             return
         }
-        let frame = try CoMotionFramePayload(values: values)
+        let frame = try MocapFramePayload(values: values)
         sharedFrame = frame
         publishMotionMetadata(frameRate: frame.frameRate, frameCount: frame.frameCount, sourceSize: frame.sourceSize)
     }

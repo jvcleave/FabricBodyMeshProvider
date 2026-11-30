@@ -1,7 +1,7 @@
 import Foundation
 import simd
 
-public enum CoMotionCharacterRigError: LocalizedError, Sendable
+public enum MocapCharacterRigError: LocalizedError, Sendable
 {
     case invalidRig
     case invalidJointTransform(Int)
@@ -26,7 +26,7 @@ public enum CoMotionCharacterRigError: LocalizedError, Sendable
 
 /// Creator reference and bind transforms use right-handed Y-up meters.
 /// The retargeting follows MessScene's prepared-character calibration in that basis.
-public struct CoMotionCharacterRig: Sendable
+public struct MocapCharacterRig: Sendable
 {
     public struct Joint: Sendable
     {
@@ -64,7 +64,7 @@ public struct CoMotionCharacterRig: Sendable
         guard (1 ... 128).contains(joints.count),
               joints.filter({ $0.source == 0 }).count == 1,
               let pelvisIndex = joints.firstIndex(where: { $0.source == 0 })
-        else { throw CoMotionCharacterRigError.invalidRig }
+        else { throw MocapCharacterRigError.invalidRig }
 
         var references: [ReferenceJoint] = []
         var referenceMatrices: [simd_float4x4] = []
@@ -72,12 +72,12 @@ public struct CoMotionCharacterRig: Sendable
         referenceMatrices.reserveCapacity(joints.count)
         for (jointIndex, joint) in joints.enumerated()
         {
-            guard (-1 ..< CoMotionMeshParameters.jointCount).contains(joint.source),
+            guard (-1 ..< MocapMeshParameters.jointCount).contains(joint.source),
                   joint.parent.map({ references.indices.contains($0) }) ?? true
-            else { throw CoMotionCharacterRigError.invalidRig }
+            else { throw MocapCharacterRigError.invalidRig }
             let worldReference = joint.parent.map { references[$0].worldReference * joint.localReference } ?? joint.localReference
             guard Self.isRigid(worldReference, tolerance: 0.001), Self.isRigid(joint.inverseBind, tolerance: 0.001)
-            else { throw CoMotionCharacterRigError.invalidJointTransform(jointIndex) }
+            else { throw MocapCharacterRigError.invalidJointTransform(jointIndex) }
 
             references.append(ReferenceJoint(
                 parent: joint.parent,
@@ -97,12 +97,12 @@ public struct CoMotionCharacterRig: Sendable
     /// Translation stored separately in the archive is applied by the caller.
     public func skinningMatrices(_ sourceTransforms: [Float]) throws -> [simd_float4x4]
     {
-        guard sourceTransforms.count == CoMotionMeshParameters.skinningTransformCount,
+        guard sourceTransforms.count == MocapMeshParameters.skinningTransformCount,
               sourceTransforms.allSatisfy(\.isFinite)
-        else { throw CoMotionCharacterRigError.invalidPose }
+        else { throw MocapCharacterRigError.invalidPose }
 
         var sourceMatrices: [simd_float4x4] = []
-        sourceMatrices.reserveCapacity(CoMotionMeshParameters.jointCount)
+        sourceMatrices.reserveCapacity(MocapMeshParameters.jointCount)
         for start in stride(from: 0, to: sourceTransforms.count, by: 16)
         {
             let matrix = simd_float4x4(rows: [
@@ -112,7 +112,7 @@ public struct CoMotionCharacterRig: Sendable
                 SIMD4(sourceTransforms[start + 12], sourceTransforms[start + 13], sourceTransforms[start + 14], sourceTransforms[start + 15])
             ])
             guard Self.isRigid(matrix, tolerance: 0.01)
-            else { throw CoMotionCharacterRigError.nonRigidPoseJoint(sourceMatrices.count) }
+            else { throw MocapCharacterRigError.nonRigidPoseJoint(sourceMatrices.count) }
             sourceMatrices.append(matrix)
         }
 
@@ -144,7 +144,7 @@ public struct CoMotionCharacterRig: Sendable
             posed[jointIndex].columns.3 += offset
             let matrix = posed[jointIndex] * joints[jointIndex].inverseBind
             guard (0 ..< 4).allSatisfy({ all(abs(matrix[$0]) .< SIMD4<Float>(repeating: .infinity)) })
-            else { throw CoMotionCharacterRigError.invalidPose }
+            else { throw MocapCharacterRigError.invalidPose }
             palette.append(matrix)
         }
         return palette

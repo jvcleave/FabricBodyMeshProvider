@@ -4,12 +4,12 @@ import CryptoKit
 import XCTest
 @testable import BodyMeshProviderCore
 
-final class CoMotionArchiveReaderTests: XCTestCase
+final class MocapArchiveReaderTests: XCTestCase
 {
     func testReadsIndexedAvailableAndFailedFrames() throws
     {
         let archiveData = try makeArchiveData()
-        let archiveReader = try CoMotionArchiveReader(data: archiveData)
+        let archiveReader = try MocapArchiveReader(data: archiveData)
 
         XCTAssertEqual(archiveReader.frameCount, 2)
         XCTAssertEqual(archiveReader.failedFrameCount, 1)
@@ -41,7 +41,7 @@ final class CoMotionArchiveReaderTests: XCTestCase
     func testCompactRigRecordsKeepRootAndCameraTranslationsSeparate() throws
     {
         let data = try makeCompactArchiveData(peopleCount: 1, capacity: 8)
-        let reader = try CoMotionArchiveReader(data: data)
+        let reader = try MocapArchiveReader(data: data)
         XCTAssertEqual(reader.formatVersion, 3)
         XCTAssertEqual(reader.failedFrameCount, 1)
         XCTAssertTrue(try reader.rigPeople(at: 1).isEmpty)
@@ -51,16 +51,16 @@ final class CoMotionArchiveReaderTests: XCTestCase
         XCTAssertEqual(Array(detection.skinningTransforms.prefix(16)), [0,-1,0,4,1,0,0,5,0,0,1,6,0,0,0,1])
         XCTAssertEqual(Array(detection.skinningTransforms.suffix(16)), [0,-1,0,0,1,0,0,0,0,0,1,0,0,0,0,1])
         XCTAssertThrowsError(try reader.frameAtIndex(0)) { error in
-            XCTAssertEqual(error as? CoMotionArchiveReaderError, .requiresCharacterModel)
+            XCTAssertEqual(error as? MocapArchiveReaderError, .requiresCharacterModel)
         }
         XCTAssertThrowsError(try reader.rigPeople(at: 2))
         for (offset, value) in [(176, Float(2)), (172 + 888, Float.nan)]
         {
             var invalid = data
             replaceUInt32(value.bitPattern, at: offset, in: &invalid)
-            XCTAssertThrowsError(try CoMotionArchiveReader(data: invalid))
+            XCTAssertThrowsError(try MocapArchiveReader(data: invalid))
         }
-        XCTAssertThrowsError(try CoMotionArchiveReader(data: data.dropLast()))
+        XCTAssertThrowsError(try MocapArchiveReader(data: data.dropLast()))
     }
 
     func testTrackedRecordingUsesTheCompanionPairedWithTheExactPoseFile() throws
@@ -72,7 +72,7 @@ final class CoMotionArchiveReaderTests: XCTestCase
         let poses = try makeCompactArchiveData(peopleCount: 2, capacity: 48)
         let file = directory.appending(path: "frames.bin")
         try poses.write(to: file)
-        XCTAssertNil(try CoMotionArchiveReader(archiveURL: file, includeTracks: true).tracks)
+        XCTAssertNil(try MocapArchiveReader(archiveURL: file, includeTracks: true).tracks)
 
         let tracks = try RigMotionTracks(captureID: UUID(), frames: [
             [.init(id: UInt64.max, matchedDetection: false), .init(id: 9, matchedDetection: true)], [],
@@ -80,15 +80,15 @@ final class CoMotionArchiveReaderTests: XCTestCase
         let sidecar = directory.appending(path: RigMotionTracks.fileName)
         var encoded = try tracks.encode(poseData: poses)
         try encoded.write(to: sidecar)
-        let reader = try CoMotionArchiveReader(directoryURL: directory, includeTracks: true)
+        let reader = try MocapArchiveReader(directoryURL: directory, includeTracks: true)
         XCTAssertEqual(reader.tracks, tracks)
         XCTAssertTrue(try reader.rigPeople(at: 1).isEmpty)
         XCTAssertEqual(try reader.rigPeople(at: 0).last?.translation.x, 2)
 
         encoded[24] ^= 1
         try encoded.write(to: sidecar)
-        XCTAssertThrowsError(try CoMotionArchiveReader(archiveURL: file, includeTracks: true))
-        XCTAssertNil(try CoMotionArchiveReader(archiveURL: file).tracks)
+        XCTAssertThrowsError(try MocapArchiveReader(archiveURL: file, includeTracks: true))
+        XCTAssertNil(try MocapArchiveReader(archiveURL: file).tracks)
     }
 
     func testFaceCompanionBindsWeightsToTheRecordedPose() throws
@@ -98,17 +98,17 @@ final class CoMotionArchiveReaderTests: XCTestCase
         defer { try? FileManager.default.removeItem(at: directory) }
         let poses = try makeCompactArchiveData(peopleCount: 2, capacity: 8)
         try poses.write(to: directory.appending(path: "frames.bin"))
-        let metadata = try CoMotionArchiveReader(data: poses).metadata
+        let metadata = try MocapArchiveReader(data: poses).metadata
         let companion = directory.appending(path: "face-track.plist")
         let good: [String: Any] = [
             "version": 1, "captureID": metadata.videoSourceID.uuidString, "generation": metadata.encodedArtifactGeneration.uuidString,
             "archiveDigest": Data(SHA256.hash(data: poses)), "samples": Data([15, 204, 0, 102, 2, 0, 0, 0, 0, 0]),
             "trackedFrameCount": 1, "pairedFrameCount": 1,
         ]
-        func load(_ fields: [String: Any]) throws -> CoMotionArchiveReader
+        func load(_ fields: [String: Any]) throws -> MocapArchiveReader
         {
             try PropertyListSerialization.data(fromPropertyList: fields, format: .binary, options: 0).write(to: companion)
-            return try CoMotionArchiveReader(directoryURL: directory, includeFace: true)
+            return try MocapArchiveReader(directoryURL: directory, includeFace: true)
         }
 
         let archive = try load(good)
@@ -135,23 +135,23 @@ final class CoMotionArchiveReaderTests: XCTestCase
         for capacity in [8, 48]
         {
             let data = try makeCompactArchiveData(peopleCount: capacity, capacity: UInt32(capacity))
-            let reader = try CoMotionArchiveReader(data: data)
+            let reader = try MocapArchiveReader(data: data)
             let people = try reader.rigPeople(at: 0)
             XCTAssertEqual(people.count, capacity)
             XCTAssertEqual(people.last?.translation.x, Float(capacity))
 
             let overCapacity = try makeCompactArchiveData(peopleCount: capacity + 1, capacity: UInt32(capacity))
-            XCTAssertThrowsError(try CoMotionArchiveReader(data: overCapacity))
+            XCTAssertThrowsError(try MocapArchiveReader(data: overCapacity))
         }
 
         var fullArchive = try makeArchiveData()
         replaceUInt32(48, at: 92, in: &fullArchive)
-        XCTAssertThrowsError(try CoMotionArchiveReader(data: fullArchive))
+        XCTAssertThrowsError(try MocapArchiveReader(data: fullArchive))
     }
 
     func testResolvesLoopedAndClampedFrameIndexes() throws
     {
-        let archiveReader = try CoMotionArchiveReader(data: makeArchiveData())
+        let archiveReader = try MocapArchiveReader(data: makeArchiveData())
 
         XCTAssertEqual(archiveReader.frameIndex(time: 0, loop: true), 0)
         XCTAssertEqual(archiveReader.frameIndex(time: 1.0 / 60.0, loop: true), 1)
@@ -168,10 +168,10 @@ final class CoMotionArchiveReaderTests: XCTestCase
         var archiveData = try makeArchiveData()
         replaceUInt32(99, at: 4, in: &archiveData)
 
-        XCTAssertThrowsError(try CoMotionArchiveReader(data: archiveData))
+        XCTAssertThrowsError(try MocapArchiveReader(data: archiveData))
         { error in
             XCTAssertEqual(
-                error as? CoMotionArchiveReaderError,
+                error as? MocapArchiveReaderError,
                 .invalidHeader("format version changed")
             )
         }
@@ -181,7 +181,7 @@ final class CoMotionArchiveReaderTests: XCTestCase
     {
         let archiveData = try makeArchiveData().dropLast()
 
-        XCTAssertThrowsError(try CoMotionArchiveReader(data: Data(archiveData)))
+        XCTAssertThrowsError(try MocapArchiveReader(data: Data(archiveData)))
     }
 
     func testRejectsInvalidFirstFrameOffset() throws
@@ -189,7 +189,7 @@ final class CoMotionArchiveReaderTests: XCTestCase
         var archiveData = try makeArchiveData()
         replaceUInt64(145, at: 128, in: &archiveData)
 
-        XCTAssertThrowsError(try CoMotionArchiveReader(data: archiveData))
+        XCTAssertThrowsError(try MocapArchiveReader(data: archiveData))
     }
 
     func testRejectsTooManyPeople() throws
@@ -197,7 +197,7 @@ final class CoMotionArchiveReaderTests: XCTestCase
         var archiveData = try makeArchiveData()
         replaceUInt32(9, at: 160, in: &archiveData)
 
-        XCTAssertThrowsError(try CoMotionArchiveReader(data: archiveData))
+        XCTAssertThrowsError(try MocapArchiveReader(data: archiveData))
     }
 
     func testRejectsNonFiniteConfidence() throws
@@ -205,13 +205,13 @@ final class CoMotionArchiveReaderTests: XCTestCase
         var archiveData = try makeArchiveData()
         replaceUInt32(Float.nan.bitPattern, at: 172, in: &archiveData)
 
-        XCTAssertThrowsError(try CoMotionArchiveReader(data: archiveData))
+        XCTAssertThrowsError(try MocapArchiveReader(data: archiveData))
     }
 
     func testDescriptorValidatesArchivePayloadByteCount() throws
     {
         let archiveData = try makeArchiveData()
-        let archiveReader = try CoMotionArchiveReader(data: archiveData)
+        let archiveReader = try MocapArchiveReader(data: archiveData)
         let matchingDescriptor = try makeDescriptor(
             payloadByteCount: archiveData.count
         )
@@ -252,7 +252,7 @@ final class CoMotionArchiveReaderTests: XCTestCase
 
         for sampleDirectoryURL in sampleDirectoryURLs
         {
-            let archiveReader = try CoMotionArchiveReader(directoryURL: sampleDirectoryURL)
+            let archiveReader = try MocapArchiveReader(directoryURL: sampleDirectoryURL)
             let descriptor = try XCTUnwrap(
                 BodyMeshAssetDescriptor.loadIfPresent(directoryURL: sampleDirectoryURL),
                 "Missing descriptor in \(sampleDirectoryURL.lastPathComponent)"
@@ -275,7 +275,7 @@ final class CoMotionArchiveReaderTests: XCTestCase
         let assetDirectoryURL = repositoryURL
             .appending(path: "FabricScenes")
             .appending(path: "947B44F8-C4C3-4666-93B5-73BD71CE231A")
-        let archiveReader = try CoMotionArchiveReader(
+        let archiveReader = try MocapArchiveReader(
             directoryURL: assetDirectoryURL
         )
         let descriptor = try XCTUnwrap(
@@ -327,7 +327,7 @@ final class CoMotionArchiveReaderTests: XCTestCase
     private func makeArchiveData() throws -> Data
     {
         let firstFrameOffset = 128 + 16
-        let availablePayloadByteCount = CoMotionArchiveFormat.personRecordByteCount
+        let availablePayloadByteCount = MocapArchiveFormat.personRecordByteCount
         let firstFrameByteCount = 28 + availablePayloadByteCount
         let secondFrameOffset = firstFrameOffset + firstFrameByteCount
 
@@ -374,15 +374,15 @@ final class CoMotionArchiveReaderTests: XCTestCase
         appendUInt32(1, to: &data)
         appendUInt64(UInt64(availablePayloadByteCount), to: &data)
         appendFloat(0.75, to: &data)
-        for _ in 0 ..< CoMotionMeshParameters.betaCount
+        for _ in 0 ..< MocapMeshParameters.betaCount
         {
             appendFloat(0, to: &data)
         }
-        for _ in 0 ..< CoMotionMeshParameters.poseFeatureCount
+        for _ in 0 ..< MocapMeshParameters.poseFeatureCount
         {
             appendFloat(0, to: &data)
         }
-        for _ in 0 ..< CoMotionMeshParameters.skinningTransformCount
+        for _ in 0 ..< MocapMeshParameters.skinningTransformCount
         {
             appendFloat(0, to: &data)
         }
@@ -395,7 +395,7 @@ final class CoMotionArchiveReaderTests: XCTestCase
         appendUInt32(1, to: &data)
         appendUInt32(0, to: &data)
         appendUInt64(4, to: &data)
-        appendUInt32(CoMotionFrameFailureCode.prediction.rawValue, to: &data)
+        appendUInt32(MocapFrameFailureCode.prediction.rawValue, to: &data)
         return data
     }
 
@@ -426,10 +426,10 @@ final class CoMotionArchiveReaderTests: XCTestCase
             originEncodedArtifactGeneration: artifactGeneration,
             resizingModeIdentifier: 6571808415355174537,
             frameRateConversionModeIdentifier: 18370659580675755574,
-            payloadFormatVersion: CoMotionArchiveFormat.formatVersion,
-            meshSchemaVersion: CoMotionArchiveFormat.meshSchemaVersion,
-            modelCompatibilityVersion: CoMotionArchiveFormat.modelCompatibilityVersion,
-            smplCompatibilityVersion: CoMotionArchiveFormat.smplCompatibilityVersion
+            payloadFormatVersion: MocapArchiveFormat.formatVersion,
+            meshSchemaVersion: MocapArchiveFormat.meshSchemaVersion,
+            modelCompatibilityVersion: MocapArchiveFormat.modelCompatibilityVersion,
+            smplCompatibilityVersion: MocapArchiveFormat.smplCompatibilityVersion
         )
     }
 

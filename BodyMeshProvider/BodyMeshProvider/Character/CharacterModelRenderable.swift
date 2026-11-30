@@ -36,7 +36,7 @@ final class CharacterModelRenderable
 
     let object: Object
     private let context: Context
-    private let rig: CoMotionCharacterRig
+    private let rig: MocapCharacterRig
     private let skeleton: USDZSkeleton
     private var skinRadii: [Float] = []
     private var bvhRig: CharacterBVHRig?
@@ -79,7 +79,7 @@ final class CharacterModelRenderable
         setPose([Pose(matrices: rig.referenceMatrices, translation: .zero)])
     }
 
-    func prepare(_ people: [CoMotionRigPerson]) throws
+    func prepare(_ people: [MocapRigPerson]) throws
     {
         let poses = try people.map { person in
             let translation = person.translation

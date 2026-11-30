@@ -3,7 +3,7 @@ import CryptoKit
 import Foundation
 
 /// Creator's v1 companion stores one five-byte record per pose frame.
-struct CoMotionFaceTrack: Decodable, Sendable
+struct MocapFaceTrack: Decodable, Sendable
 {
     private let version: Int
     private let captureID: UUID
@@ -17,12 +17,12 @@ struct CoMotionFaceTrack: Decodable, Sendable
         file: URL,
         size: Int,
         poses: Data,
-        metadata: CoMotionArchiveMetadata,
+        metadata: MocapArchiveMetadata,
         count: Int,
         peopleCount: (Int) throws -> Int
     ) throws
     {
-        let invalid = CoMotionArchiveReaderError.invalidHeader("face-track.plist does not match this recording.")
+        let invalid = MocapArchiveReaderError.invalidHeader("face-track.plist does not match this recording.")
         guard size <= count * 5 + 4096 else { throw invalid }
         self = try PropertyListDecoder().decode(Self.self, from: Data(contentsOf: file))
         guard version == 1, captureID == metadata.videoSourceID, generation == metadata.encodedArtifactGeneration,

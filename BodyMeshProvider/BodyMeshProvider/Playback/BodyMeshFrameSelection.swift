@@ -8,7 +8,7 @@ struct BodyMeshFrameSelection: Equatable
     private let confidenceThreshold: Float
     private let maximumBodyCount: Int
 
-    init(node: Node, graphTime: TimeInterval, archive: CoMotionArchiveReader)
+    init(node: Node, graphTime: TimeInterval, archive: MocapArchiveReader)
     {
         self.init(node: node, frameIndex: Self.resolveFrameIndex(node: node, graphTime: graphTime, archive: archive))
     }
@@ -20,10 +20,10 @@ struct BodyMeshFrameSelection: Equatable
         let inputMaximumBodies: ParameterPort<Int> = node.port(named: "inputMaximumBodies")
         let confidence = inputConfidence.value ?? 0.2
         confidenceThreshold = confidence.isFinite ? min(max(confidence, 0.05), 1) : 0.2
-        maximumBodyCount = min(max(inputMaximumBodies.value ?? 1, 1), CoMotionArchiveFormat.maximumRigPeoplePerFrame)
+        maximumBodyCount = min(max(inputMaximumBodies.value ?? 1, 1), MocapArchiveFormat.maximumRigPeoplePerFrame)
     }
 
-    static func resolveFrameIndex(node: Node, graphTime: TimeInterval, archive: CoMotionArchiveReader) -> Int
+    static func resolveFrameIndex(node: Node, graphTime: TimeInterval, archive: MocapArchiveReader) -> Int
     {
         resolveFrameIndex(node: node, graphTime: graphTime, sample: archive.frameIndex)
     }

@@ -1,7 +1,7 @@
 import CMData
 import Foundation
 
-public enum CoMotionArchiveFormat
+public enum MocapArchiveFormat
 {
     public static let formatVersion: UInt32 = 2
     public static let rigFormatVersion = RigMotionArchiveCodec.version
@@ -21,11 +21,11 @@ public enum CoMotionArchiveFormat
     static let frameRecordVersion: UInt32 = 1
     static let availableStatus: UInt32 = 0
     static let failedStatus: UInt32 = 1
-    static let personRecordByteCount = (1 + CoMotionMeshParameters.totalFloatCount) * 4
+    static let personRecordByteCount = (1 + MocapMeshParameters.totalFloatCount) * 4
 }
 
-public typealias CoMotionArchiveMetadata = CMData.CoMotionArchiveMetadata
-public typealias CoMotionFrameFailureCode = CMData.CoMotionFrameFailureCode
+public typealias MocapArchiveMetadata = CMData.CoMotionArchiveMetadata
+public typealias MocapFrameFailureCode = CMData.CoMotionFrameFailureCode
 
 extension CMData.CoMotionArchiveMetadata
 {
@@ -35,7 +35,7 @@ extension CMData.CoMotionArchiveMetadata
     }
 }
 
-public struct CoMotionRigPerson: Sendable
+public struct MocapRigPerson: Sendable
 {
     public let confidence: Float
     public let skinningTransforms: [Float]
@@ -51,21 +51,21 @@ public struct CoMotionRigPerson: Sendable
     }
 }
 
-public struct CoMotionFramePerson: Equatable, Sendable
+public struct MocapFramePerson: Equatable, Sendable
 {
     public let confidence: Float
-    public let meshParameters: CoMotionMeshParameters
+    public let meshParameters: MocapMeshParameters
 
-    public init(confidence: Float, meshParameters: CoMotionMeshParameters)
+    public init(confidence: Float, meshParameters: MocapMeshParameters)
     {
         self.confidence = confidence
         self.meshParameters = meshParameters
     }
 
-    public var rigPerson: CoMotionRigPerson
+    public var rigPerson: MocapRigPerson
     {
         let translation = meshParameters.translation
-        return CoMotionRigPerson(
+        return MocapRigPerson(
             confidence: confidence,
             skinningTransforms: meshParameters.skinningTransforms,
             translation: SIMD3(translation[0], translation[1], translation[2])
@@ -73,22 +73,22 @@ public struct CoMotionFramePerson: Equatable, Sendable
     }
 }
 
-public enum CoMotionFrameStatus: Equatable, Sendable
+public enum MocapFrameStatus: Equatable, Sendable
 {
-    case available([CoMotionFramePerson])
-    case failed(CoMotionFrameFailureCode)
+    case available([MocapFramePerson])
+    case failed(MocapFrameFailureCode)
 }
 
-public struct CoMotionFrame: Equatable, Sendable
+public struct MocapFrame: Equatable, Sendable
 {
     public let videoFrameOrdinal: Int
     public let sourceFrameIndex: Int
-    public let status: CoMotionFrameStatus
+    public let status: MocapFrameStatus
 
     public init(
         videoFrameOrdinal: Int,
         sourceFrameIndex: Int,
-        status: CoMotionFrameStatus
+        status: MocapFrameStatus
     )
     {
         self.videoFrameOrdinal = videoFrameOrdinal

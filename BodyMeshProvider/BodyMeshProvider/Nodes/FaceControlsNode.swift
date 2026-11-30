@@ -14,10 +14,10 @@ public final class FaceControlsNode: Node
     public override class func registerPorts(context: Context) -> [(name: String, port: Fabric.Port)]
     {
         super.registerPorts(context: context) + [
-            ("inputMotionFrame", NodePort<CoMotionFramePayload.Values>(name: "Motion Frame", kind: .Inlet, description: "Frame from Motion Data")),
+            ("inputMotionFrame", NodePort<MocapFramePayload.Values>(name: "Motion Frame", kind: .Inlet, description: "Frame from Motion Data")),
             ("inputJawStrength", ParameterPort(parameter: FloatParameter("Jaw Strength", 1, 0, 3, .slider, "Multiplier for recorded jaw opening"))),
             ("inputBlinkStrength", ParameterPort(parameter: FloatParameter("Blink Strength", 1, 0, 3, .slider, "Multiplier for both independent eyelids"))),
-            ("outputMotionFrame", NodePort<CoMotionFramePayload.Values>(name: "Motion Frame", kind: .Outlet, description: "Frame with adjusted facial motion")),
+            ("outputMotionFrame", NodePort<MocapFramePayload.Values>(name: "Motion Frame", kind: .Outlet, description: "Frame with adjusted facial motion")),
         ]
     }
 
@@ -28,14 +28,14 @@ public final class FaceControlsNode: Node
         commandBuffer: MTLCommandBuffer
     ) throws
     {
-        let input: NodePort<CoMotionFramePayload.Values> = port(named: "inputMotionFrame")
-        let output: NodePort<CoMotionFramePayload.Values> = port(named: "outputMotionFrame")
+        let input: NodePort<MocapFramePayload.Values> = port(named: "inputMotionFrame")
+        let output: NodePort<MocapFramePayload.Values> = port(named: "outputMotionFrame")
         let jaw: ParameterPort<Float> = port(named: "inputJawStrength")
         let blink: ParameterPort<Float> = port(named: "inputBlinkStrength")
         guard var frame = input.value else { output.send(nil); return }
         do
         {
-            if let face = try CoMotionFramePayload.faceSample(frame)
+            if let face = try MocapFramePayload.faceSample(frame)
             {
                 let jawGain = jaw.value ?? 1
                 let blinkGain = blink.value ?? 1

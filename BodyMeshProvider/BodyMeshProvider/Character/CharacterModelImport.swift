@@ -5,7 +5,7 @@ import simd
 
 struct CharacterModelImport: Sendable
 {
-    let rig: CoMotionCharacterRig
+    let rig: MocapCharacterRig
     let skeleton: USDZSkeleton
     let surfaces: [Surface]
     let images: [String: USDZImage]
@@ -46,8 +46,8 @@ struct CharacterModelImport: Sendable
               skeleton.coMotionJointMap.version == 1,
               skeleton.coMotionJointMap.sourceIndices.count == skeleton.joints.count
         else { throw CharacterModelError.rig }
-        let rig = try CoMotionCharacterRig(joints: zip(skeleton.joints, skeleton.coMotionJointMap.sourceIndices).map { joint, source in
-            CoMotionCharacterRig.Joint(
+        let rig = try MocapCharacterRig(joints: zip(skeleton.joints, skeleton.coMotionJointMap.sourceIndices).map { joint, source in
+            MocapCharacterRig.Joint(
                 parent: joint.parent,
                 source: source,
                 localReference: joint.localReferenceTransform,
