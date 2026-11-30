@@ -8,7 +8,7 @@ mapped USDZ characters with CoMotion. It also reads body-mesh assets generated b
 and exposes them as time-varying Satin geometry.
 
 **Performer** draws a rigged character and supplies its model to **Performer Stage**.
-Use **Mocap Data** to drive either node. **Character Inspector** controls mesh
+Use **Motion Data** to drive either node. **Character Inspector** controls mesh
 visibility and materials on a stage input, and **Performer Stage Camera** follows
 the stage. **Body Mesh Provider** supplies geometry for Fabric meshes.
 
@@ -123,7 +123,7 @@ the plug-in. [USDZ update plan](docs/internal/todos/USDZ_CHARACTER_MODEL_UPDATE_
 | Port | Direction | Fabric type | Default or requirement | Description |
 | --- | --- | --- | --- | --- |
 | `Character` | Output | `String` | Bundled Default Human or selected USDZ | Supplies the model reference to Character Inspector or Performer Stage. |
-| `Mocap Frame` | Input | `Dictionary of Array of Float` | Optional | Receives a shared frame from Mocap Data and uses it as the motion source. |
+| `Motion Frame` | Input | `Dictionary of Array of Float` | Optional | Receives a shared frame from Motion Data and uses it as the motion source. |
 | `Time` | Input | `Float` | Graph time when unconnected | Selects a local archive frame by time in seconds. |
 | `Loop` | Input | `Bool` | `true` | Wraps local archive playback. Turn it off to hold the endpoint poses. |
 | `Playback Rate` | Input | `Float` | `1` | Multiplies graph-time playback for the local archive when `Time` is unconnected. |
@@ -143,27 +143,32 @@ the plug-in. [USDZ update plan](docs/internal/todos/USDZ_CHARACTER_MODEL_UPDATE_
 | `Frame Available` | Output | `Bool` | — | True when `Output Bodies` is greater than zero. |
 | `Source Size` | Output | `Vector 2` | — | Encoded source width and height. Connect it to Body Mesh Intrinsic Camera. |
 
-## Mocap Data
+<a id="mocap-data"></a>
 
-Add **Mocap Data** from Utility. Choose a v2 or v3 `.bin` file, a Creator
-`.messcapture`, or a prepared folder containing `frames.bin`. Use **Time**,
-**Loop**, and **Playback Rate** to control the archive.
+## Motion Data
 
-Connect **Mocap Frame** to the matching inlet on each **Performer**.
-The shared frame drives playback when connected. Each character applies its own
-model, **Confidence**, and **Maximum Bodies**. **Performer Stage** accepts the
-same frame output and applies it to the selected USDZ. Connect **Source Size**
-to either body mesh camera for source-framed rendering.
+Add **Motion Data** from Utility and use **Choose Motion Recording** in Settings.
+Select a Creator Motion Clip Session `.bvh`, a CoMotion v2 or v3 `.bin`, a
+Creator `.messcapture`, or a prepared folder containing `frames.bin`.
+The node shows the selected filename. **Time**, **Loop**, and **Playback Rate**
+control both formats. Existing **Mocap Data** nodes reopen as **Motion Data**
+with their saved sources and connections.
 
-### Mocap Data port reference
+Connect **Motion Frame** to **Performer** or **Performer Stage**. A BVH take
+drives one mapped Creator Human, including its root travel. Each character
+uses its own bind axes and bone lengths. CoMotion recordings supply detections
+for **Confidence** and **Maximum Bodies**, plus the recorded **Source Size**.
+A BVH take leaves **Source Size** empty.
+
+### Motion Data port reference
 
 | Port | Direction | Fabric type | Default or requirement | Description |
 | --- | --- | --- | --- | --- |
 | `Time` | Input | `Float` | Graph time when unconnected | Selects an archive frame by time in seconds. A connection sets the playback time directly. |
 | `Loop` | Input | `Bool` | `true` | Wraps playback. Turn it off to hold the first or last frame outside the archive's range. |
 | `Playback Rate` | Input | `Float` | `1` | Multiplies graph-time playback when `Time` is unconnected. Negative values play in reverse. |
-| `Mocap Frame` | Output | `Dictionary of Array of Float` | — | Contains the selected frame's detections, pose parameters, and motion metadata. |
-| `Source Size` | Output | `Vector 2` | — | Encoded source width and height for camera framing. |
+| `Motion Frame` | Output | `Dictionary of Array of Float` | — | Carries a CoMotion detection frame or a Creator BVH joint pose and its motion metadata. |
+| `Source Size` | Output | `Vector 2` | — | CoMotion source width and height. Empty for BVH. |
 
 ## Character Inspector
 
@@ -227,9 +232,10 @@ can have its own overrides when both refer to the same USDZ.
 
 Connect the **Character** output from a **Performer** or a
 **Character Inspector** to **Character A** and optionally to **Character B**.
-Connect **Mocap Frame** from **Mocap Data**.
+Connect **Motion Frame** from **Motion Data**. A BVH take draws one character
+and carries its root travel through the stage’s position, orientation, and scale.
 The stage prepares both connected models when their references change.
-**Character Index** selects A at `0` and B at `1` while Mocap Data continues
+**Character Index** selects A at `0` and B at `1` while Motion Data continues
 playing. The stage applies its **Confidence** and **Maximum Bodies** filters to
 the current frame. Use **Position**, **Orientation**, and **Scale** to place
 the stage in the Fabric scene and add a scene light to illuminate it.
@@ -254,7 +260,7 @@ follows the same relative-path rules as character assets.
 | `Character A` | Input | `Virtual` | Connect a Character output for index `0` | Accepts a USDZ file reference from an asset or a character with inspector overrides. |
 | `Character B` | Input | `Virtual` | Connect a Character output for index `1` | Optional second character slot with the same accepted values as `Character A`. |
 | `Character Index` | Input | `Int` | `0` (range `0...1`) | Selects `Character A` at `0` or `Character B` at `1`. |
-| `Mocap Frame` | Input | `Dictionary of Array of Float` | Connect Mocap Data | Supplies the detections and poses for the selected character. |
+| `Motion Frame` | Input | `Dictionary of Array of Float` | Connect Motion Data | Supplies the detections and poses for the selected character. |
 | `Camera Distance` | Input | `Float` | `0` (nonnegative) | Sets the distance from the capture eye to the view pivot in scene units. |
 | `Draw Bounding Box` | Input | `Bool` | `false` | Draws the posed bounds of the visible character meshes. |
 | `Confidence` | Input | `Float` | `0.2` (range `0.05...1`) | Filters detections from the incoming frame by confidence. |
@@ -264,7 +270,7 @@ follows the same relative-path rules as character assets.
 | `Position` | Input | `Vector 3` | `(0, 0, 0)` | Places the view pivot in world units. |
 | `Scale` | Input | `Vector 3` | `(1, 1, 1)` | Scales the view along each axis. Each factor must be positive. |
 | `Orientation` | Input | `Vector 4` | `(0, 0, 0, 1)` | Orients the view using an `(x, y, z, w)` quaternion. |
-| `Camera Lens` | Output | `Dictionary of Float` | Select a source camera USDZ in Settings | Sends vertical field of view in degrees, aperture aspect ratio, near and far clipping distances in meters, and source pixel width and height. |
+| `Camera Lens` | Output | `Dictionary of Float` | Select a source camera USDZ in Settings | Sends vertical field of view in degrees, aperture aspect ratio, near and far clipping distances in meters, and source pixel width and height for CoMotion, or world-space path and follow bounds for BVH. |
 | `Camera Transform` | Output | `Transform` | — | World transform of the capture eye. Connect it to Performer Stage Camera to follow the view. |
 
 ## Performer Stage Camera
@@ -272,14 +278,19 @@ follows the same relative-path rules as character assets.
 Connect **Camera Transform** from **Performer Stage**. With an authored source
 camera, connect the stage’s **Camera Lens** to use the USDZ projection and
 clipping range. The camera fits the entire aperture when the viewport aspect
-changes. With the lens inlet empty, **Source Size** from **Mocap Data** supplies
-the capture framing. Other Fabric cameras can also view the stage.
+changes. With the lens inlet empty, **Source Size** from **Motion Data** supplies
+the capture framing. For BVH, connect **Camera Lens** from the stage.
+**Auto** and **Frame All** give a fixed shot covering the entire take.
+**Follow Character** follows the moving pelvis with a steady angle and distance.
+Both shots account for the compatible characters in A and B. Other Fabric
+cameras can also view the stage.
 
 ### Performer Stage Camera port reference
 
 | Port | Direction | Fabric type | Default or requirement | Description |
 | --- | --- | --- | --- | --- |
-| `Camera Lens` | Input | `Dictionary of Float` | Optional | Uses the authored lens from Performer Stage. Disconnect to resume framing from Source Size. |
+| `Framing` | Input | `String` | `Auto` | For BVH, choose **Frame All** or **Follow Character**. CoMotion uses capture framing. |
+| `Camera Lens` | Input | `Dictionary of Float` | Optional | Uses the stage’s authored CoMotion lens or BVH framing bounds. |
 | `Camera Transform` | Input | `Transform` | Optional | Sets the camera's world transform from Performer Stage. An empty inlet uses the camera's local pose. |
 | `Source Size` | Input | `Vector 2` | `(1920, 1080)` | Encoded source width and height used to calculate the field of view. |
 | `Orientation` | Input | `Vector 4` | `(0, 0, 0, 1)` | Local camera orientation as an `(x, y, z, w)` quaternion. |
@@ -414,6 +425,14 @@ The scene uses a local copy of the Creator export `Estella2.usdz` beside the
 graph and the bundled `Character Switching/motiondata.bin` recording. On a fresh
 checkout, place your copy of `Estella2.usdz` in `FabricScenes/`.
 
+### Otis BVH Playback sample
+
+Open [Otis BVH Playback.fabric](FabricScenes/Otis%20BVH%20Playback.fabric) with
+`Otis.usdz` and `Motion Clip Session 19.bvh` in the same folder. The clip
+plays on Otis with all 22 region materials. The fixed orthographic camera
+looks along the path. **Full Turn (seconds)** starts at zero so the character’s
+facing comes from the take. **Color Cycle (seconds)** controls the region colors.
+
 ### Otis Region Map sample
 
 Open [Otis Region Map.fabric](FabricScenes/Otis%20Region%20Map.fabric) to see
@@ -441,7 +460,7 @@ Both branches use `human2.usdz` and the same CoMotion playback. Keep the
 ### Character Switching sample
 
 The scene alternates `human1.usdz` and `human2.usdz` over one CoMotion archive.
-Both Performers, **Mocap Data**, **Performer Stage**, and **Performer Stage Camera** are visible on the root graph. Use **Frames per Character** to
+Both Performers, **Motion Data**, **Performer Stage**, and **Performer Stage Camera** are visible on the root graph. Use **Frames per Character** to
 set the switch interval and **Performer Stage** to place the active character.
 In the Published inspector, set **Camera View** to `0` to follow the view or
 `1` to use the fixed **Scene Camera Pose**. Both viewpoints use the

@@ -1,6 +1,6 @@
 # New Features scene and Creator USDZ support
 
-[New Features.fabric](../../../FabricScenes/New%20Features.fabric) builds on the [Character Switching example](../../../FabricScenes/Character%20Switching/Character%20Switching.fabric). One **Mocap Data** node plays a group recording. **Performer Stage** poses one instance of the selected USDZ for each accepted detection. Switch the group every 600 rendered frames. Publish **Frames per Character**, **Maximum Bodies**, and **Face Color**. Open on a frame with several visible faces, through the source camera authored for the recording.
+[New Features.fabric](../../../FabricScenes/New%20Features.fabric) builds on the [Character Switching example](../../../FabricScenes/Character%20Switching/Character%20Switching.fabric). One **Motion Data** node plays a group recording. **Performer Stage** poses one instance of the selected USDZ for each accepted detection. Switch the group every 600 rendered frames. Publish **Frames per Character**, **Maximum Bodies**, and **Face Color**. Open on a frame with several visible faces, through the source camera authored for the recording.
 
 ## Sample inputs
 
@@ -15,7 +15,7 @@ Use the four exports in `~/Desktop/SAMPLE_DATA` for local verification. Keep sce
 
 ## 1. Play and swap the group
 
-The core package and Xcode resolve CMCaptureKit at `6de4c09`. Compact v3 archives can declare eight or 48 people per frame. Full v2 archives and their shared frames retain the eight-person limit. Mocap Data sends all detections on **Mocap Frame**. The stage filters them using its **Confidence** and **Maximum Bodies** inputs. [Compact archive reader](https://github.com/jvcleave/CMCaptureKit/commit/6de4c09ecbabb04bcded04e670a24d9edcaf76d9)
+The core package and Xcode resolve CMCaptureKit at `6de4c09`. Compact v3 archives can declare eight or 48 people per frame. Full v2 archives and their shared frames retain the eight-person limit. Motion Data sends all detections on **Motion Frame**. The stage filters them using its **Confidence** and **Maximum Bodies** inputs. [Compact archive reader](https://github.com/jvcleave/CMCaptureKit/commit/6de4c09ecbabb04bcded04e670a24d9edcaf76d9)
 
 | Verification in the Debug Fabric renderer | Result |
 | --- | --- |
@@ -43,40 +43,33 @@ At recording frames 167 and 4074, Fabric rendered five and 20 performers. The ma
 
 ## 4. Assemble and verify the example
 
-Adapt a copy of **Character Switching**. Its two saved character sources reopen as **Performer** nodes with standalone **Visible** off and their **Character** wires intact. Select Estella and Estella2 on those nodes. For newly added Performers, turn **Visible** off. Leave each Performer’s motion archive unset and its **Mocap Frame** inlet unconnected so only the stage draws the group. [Performer settings](../../../README.md#performer)
+Adapt a copy of **Character Switching**. Its two saved character sources reopen as **Performer** nodes with standalone **Visible** off and their **Character** wires intact. Select Estella and Estella2 on those nodes. For newly added Performers, turn **Visible** off. Leave each Performer’s motion archive unset and its **Motion Frame** inlet unconnected so only the stage draws the group. [Performer settings](../../../README.md#performer)
 
 | Source | Destination in the new scene |
 | --- | --- |
 | Estella Performer · **Character** | A’s **Character Inspector** → **Performer Stage · Character A** |
 | Estella2 Performer · **Character** | **Performer Stage · Character B**, through B’s inspector if using anatomy visibility |
-| **Mocap Data** · **Mocap Frame** from `frames.bin` | **Performer Stage · Mocap Frame** |
+| **Motion Data** · **Motion Frame** from `frames.bin` | **Performer Stage · Motion Frame** |
 
 Keep the example’s frame-driven switch on the stage’s **Character Index**. Publish **Frames per Character** with a default of 600. Publish **Maximum Bodies** on the stage and **Face Color** on A’s material. Keep the scene lighting and select the authored USDZ camera for the opening shot. Start with frame 167 and choose a visible body count that makes the faces and poses easy to read. Keep the 20-person peak accessible on the same timeline.
 
 Run the [core tests](../../../README.md#tests), build the plug-in, and verify the graph in the workspace's Xcode Editor. Play, pause, seek backward and export a representative frame. Reopen the scene with its assets relocated together and check the published controls, pose, face boundary and camera in preview and export. Confirm existing [character examples](../../../README.md#use-in-fabric) still open. Keep the Desktop exports local during development and use reviewed distributable assets for the published example.
 
-## 5. Play Creator BVH takes (planned)
+## 5. Play Creator BVH takes
 
-### Motion Data
+**Motion Data** accepts Creator Motion Clip Session BVH files and CoMotion recordings. Both share the timing controls and **Motion Frame** outlet. Existing graphs retain the original serialized node and port IDs and the CoMotion v2/v3 payloads. BVH frames identify their format and carry joint names, parents, translations, rotations and clip bounds. **Source Size** is empty for BVH. [Motion Data](../../../README.md#motion-data)
 
-Extend **Mocap Data** to accept Creator Motion Clip Session `.bvh` files alongside CoMotion recordings. Display the node as **Motion Data**, show the selected filename, and use **Time**, **Loop**, and **Playback Rate** for both formats. Display the shared port as **Motion Frame** on the source, **Performer**, and **Performer Stage**. Preserve the serialized node and port IDs, saved archive selections, and existing v2/v3 CoMotion payloads so older graphs reopen with their wires intact. [Current Mocap Data ports](../../../README.md#mocap-data)
+**Performer** and **Performer Stage** bind each BVH joint to the selected Human by name and parent, including Creator’s translation helpers. They retain target bone lengths and bind axes. The stage draws one performer and applies its transform to the entire path. Both stage slots consume the same sampled frame. [Creator reference player](https://github.com/jvcleave/MessCharacterCreatorApp/blob/0950977aea4bc459917e00ec43db6bfc06b1e16f/docs/internal/handoffs/creator-bvh-playback.md)
 
-Give BVH frames an explicit format identifier. Carry the sampled joint motion and root travel with enough hierarchy information to bind the take to either character. Leave **Source Size** empty for BVH, including when switching from a CoMotion recording. Reuse the example player’s Creator BVH parsing and rig-binding logic. Match joint names and parents, apply motion in the target rig’s bind axes, and retain its bone lengths. Report an incompatible hierarchy on the affected character. [Example player’s BVH implementation and verification](https://github.com/jvcleave/MessCharacterCreatorApp/blob/0950977aea4bc459917e00ec43db6bfc06b1e16f/docs/internal/handoffs/creator-bvh-playback.md)
+Connect the stage’s **Camera Lens** to **Performer Stage Camera**. For BVH, **Auto** and **Frame All** use fixed bounds over the whole clip. **Follow Character** uses pelvis-relative bounds. Framing includes both compatible slots so the shot holds through swaps. CoMotion continues to use capture framing. [Stage camera ports](../../../README.md#performer-stage-camera)
 
-### Performer Stage and Stage Camera
+### Local verification
 
-Draw one performer for a BVH take. Apply the stage’s **Position**, **Orientation**, and **Scale** to the character and its entire path. Switching **Character Index** mid-stride should preserve the playhead, facing, and root travel while each slot supplies its own proportions and inspector materials. Apply **Confidence** and **Maximum Bodies** to CoMotion detections.
+[Otis BVH Playback](../../../FabricScenes/Otis%20BVH%20Playback.fabric) pairs the supplied 613-frame take (about 120 fps) with Otis, 22 region materials, and a fixed orthographic camera. The local `Motion Clip Session 19.bvh` and `Otis.usdz` belong beside the scene.
 
-Give **Performer Stage Camera** an **Auto** mode. For CoMotion, use the existing capture framing. For BVH, default to **Frame All**, a fixed shot that fits the character throughout the clip. Offer **Follow Character** to track root travel at a steady viewing angle and distance. Supply the full motion bounds and current root position from the stage in scene coordinates. Hold the shot through A/B swaps and use it in both preview and export. A scene can also use its own Fabric camera. [Stage camera ports](../../../README.md#performer-stage-camera) · [Example player’s camera behavior](https://github.com/jvcleave/MessCharacterCreatorApp/blob/0950977aea4bc459917e00ec43db6bfc06b1e16f/docs/guides/RECORDED_MOTION.md#play-a-creator-bvh)
+Fabric’s GPU-skinned Otis body matched the Creator reference player within 0.000002 m across 150 sampled vertices at each of frames 0, 306, and 612. The stage held the shot through a paused switch to Estella2. A second check used Parthena’s taller skeleton and body mesh with Otis’s plain material. Her posed vertices matched Creator at the same three frames, and swapping mid-stride preserved both shots.
 
-### Verification
-
-Creator’s reference player reads the local `Motion Clip Session 19.bvh` as 613 frames at about 120 fps. At frames 0, 306, and 612, both Otis and Estella2 produced 53 joint transforms and changed pose across the sampled frames. Use these frames for the Fabric playback comparison.
-
-1. In a copy of **Otis Region Map**, replace **Stationary Pose** with **Motion Data** and select the local `Motion Clip Session 19.bvh` beside the scene. Set **Full Turn (seconds)** to zero and keep the orthographic camera. Scrub a clip with a walk and a turn. Check the root path, facing, and region materials. [Otis Region Map example](../../../README.md#otis-region-map-sample)
-2. Compare the exporting Human’s pose with Creator at the same frame. Pause mid-stride, swap to a differently proportioned Human, and resume. Check for stretched limbs, a jump in placement, or a restarted take.
-3. With **Performer Stage Camera**, seek to both ends of the walk in **Frame All**, then play in **Follow Character**. Swap A/B in each mode and compare a preview frame with its export.
-4. Open an existing CoMotion graph, switch its source to BVH and back, then save and reopen. Verify the timing controls, group filtering, source framing, and saved connections.
+The renderer exercised standalone Performer, the transformed stage, explicit time, reverse playback, looping, clamping, and switching from BVH to CoMotion and back. A mismatched joint hierarchy produced a recoverable error and cleared the character. Selecting the original clip restored it. At frame 306 the preview and single-frame export had identical foreground silhouettes with the orthographic camera and with both stage camera modes.
 
 ## Separate follow-ups
 
